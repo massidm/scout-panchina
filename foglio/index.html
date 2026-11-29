@@ -318,7 +318,7 @@ input.needs { border-color: var(--warn) !important; }
 
 <header class="bar">
   <a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v76</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v77</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>
@@ -713,10 +713,13 @@ const DVW = (() => {
       let rally = [], set = null, score = [0, 0];
       const attSeq = [], srvSeq = {};
       let pend = null; // the last set of the previous rally, waiting for the first set of this one
-      const repRec = (k, setter, from, to) => {
+      // k: A attack not closed, E his error, B blocked, C his point; rep: the attack before was itself a repetition
+      // after a failure (X fails, set to X again, fails again: does the setter insist a third time?)
+      const repRec = (k, setter, from, to, rep) => {
         const R = A.rep2[setter] || (A.rep2[setter] = { tot: {}, by: {} });
         const t = R.tot[k] || (R.tot[k] = { n: 0, same: 0 }), b = deep(R.by, from); const bb = b[k] || (b[k] = { n: 0, same: 0 });
         t.n++; bb.n++; if (from === to) { t.same++; bb.same++; }
+        if (rep && k !== 'C') { const c = R.tot.R || (R.tot.R = { n: 0, same: 0 }), cb = b.R || (b.R = { n: 0, same: 0 }); c.n++; cb.n++; if (from === to) { c.same++; cb.same++; } }
       };
       const flush = (winner, after) => {
         if (!rally.length) { if (after) score = after; return; }
@@ -726,14 +729,14 @@ const DVW = (() => {
         const setN = parseInt(first[8], 10) || 1;
         // our sets, each with the attack that follows it (dumps and replayed balls, combination PR, left out)
         const pairs = []; { let last = null; for (const { c } of rally) { if (c.team !== side) continue; if (c.skill === 'E' && c.num) last = c; else if (c.skill === 'A' && c.num && last) { pairs.push({ s: last.num, a: c.num, ev: c.ev, pr: c.combo === 'PR' }); last = null; } } }
-        if (pend && pend.setN === setN && pairs[0] && !pairs[0].pr && pairs[0].s === pend.s) repRec(pend.k, pend.s, pend.a, pairs[0].a);
+        if (pend && pend.setN === setN && pairs[0] && !pairs[0].pr && pairs[0].s === pend.s) { repRec(pend.k, pend.s, pend.a, pairs[0].a, pend.rep); if (pend.k !== 'C' && pend.a === pairs[0].a) pairs[0].rep = true; }
         pend = null;
         pairs.forEach((x, j) => {
           if (x.pr) return;
           if (x.ev === '#') { pend = { k: 'C', s: x.s, a: x.a, setN }; return; }
-          if (x.ev === '=' || x.ev === '/') { pend = { k: 'B', s: x.s, a: x.a, setN }; return; }
+          if (x.ev === '=' || x.ev === '/') { pend = { k: x.ev === '=' ? 'E' : 'B', s: x.s, a: x.a, setN, rep: x.rep }; return; }
           const y = pairs[j + 1];
-          if (y) { if (!y.pr && y.s === x.s) repRec('A', x.s, x.a, y.a); } else pend = { k: 'A', s: x.s, a: x.a, setN };
+          if (y) { if (!y.pr && y.s === x.s) { repRec('A', x.s, x.a, y.a, x.rep); if (x.a === y.a) y.rep = true; } } else pend = { k: 'A', s: x.s, a: x.a, setN, rep: x.rep };
         });
         const lim = setN >= 5 ? 10 : 20;
         const clutch = Math.max(score[0], score[1]) >= lim && Math.abs(score[0] - score[1]) <= 3;
@@ -3030,6 +3033,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     const callDesc = {}, combos = {};
     for (const f of files) { Object.assign(callDesc, f.p.calls); Object.assign(combos, f.p.combos); }
     const oppName = files[0].p.teams[files[0].side === '*' ? 0 : 1]?.name || '';
+    const sameOpp = (sh.stats?.files || []).some(f => f.opp === oppName); // another team on this sheet: setter from scratch
     sh.stats = {
       files: files.map(f => ({ label: f.name, opp: f.p.teams[f.side === '*' ? 0 : 1]?.name || '', date: f.p.date, cones: !!f.p.cones })), coneFiles: files.filter(f => f.p.cones).length,
       roster: S.roster, setters: S.setters, bySetter: S.bySetter, attacks: S.attacks, serves: S.serves, totals: S.totals, analysis: S.analysis, callDesc, combos,
@@ -3040,7 +3044,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       ...tgtSplit(files.map(f => ({ p: f.p, side: f.side, d: normDate(f.p.date) })))
     };
     if (!sh.meta.opp) sh.meta.opp = SHEET.shortName(oppName);
-    if (!sh.setter || !S.bySetter[sh.setter]) sh.setter = S.setter;
+    if (!sh.setter || !S.bySetter[sh.setter] || !sameOpp) sh.setter = S.setter;
     initLanes(sh, S);
     initAttackers(sh, S);
     initServers(sh, S);
@@ -3657,17 +3661,31 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     // next point) + after his error or block; after his point apart. Percentages only: the coach judges them.
     const R2 = A.rep2?.[sh.setter];
     if (R2) {
-      const ab = o => ({ n: (o?.A?.n || 0) + (o?.B?.n || 0), same: (o?.A?.same || 0) + (o?.B?.same || 0) });
-      const t = ab(R2.tot), kc = R2.tot.C || { n: 0, same: 0 };
-      const hit = Object.entries(R2.by || {}).map(([num, o]) => ({ num, ...ab(o) })).filter(x => x.n >= 4).sort((x, y) => y.n - x.n);
+      // cases: A not closed, E his error, B blocked (older sheets: B = error or blocked, no E)
+      const split = !!(R2.tot.E || Object.values(R2.by || {}).some(o => o.E));
+      const KS = split ? [['A', 'non a terra'], ['E', 'errore'], ['B', 'murata']] : [['A', 'non a terra'], ['B', 'errore o murata']];
+      const ab = o => KS.reduce((t, [k]) => ({ n: t.n + (o?.[k]?.n || 0), same: t.same + (o?.[k]?.same || 0) }), { n: 0, same: 0 });
+      const t = ab(R2.tot), kc = R2.tot.C || { n: 0, same: 0 }, gen = pc(t.same, t.n);
+      const hit = Object.entries(R2.by || {}).map(([num, o]) => ({ num, o, ...ab(o) })).filter(x => x.n >= 4).sort((x, y) => y.n - x.n);
       const list = hit.map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}% (${x.same}/${x.n})`).join(', ');
       const key = hit.filter(x => x.n >= 5).sort((x, y) => y.same / y.n - x.same / x.n);
-      add('rep', 'Palleggio', `Torna sullo stesso attaccante dopo un attacco non chiuso o dopo un errore/murata: in generale ${pc(t.same, t.n)}% (${t.same}/${t.n})${list ? `; ${list}` : ''}. Dopo un punto: ${pc(kc.same, kc.n)}% (${kc.same}/${kc.n}).`, t.n,
-        key.length && pc(key[0].same, key[0].n) >= 40 ? `Ripete su ${key.slice(0, 2).filter(x => pc(x.same, x.n) >= 40).map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}%`).join(' · ')} (in generale ${pc(t.same, t.n)}%)` : `Ripete poco: ${pc(t.same, t.n)}% sullo stesso attaccante`,
-        { lead: 'Rialza allo stesso attaccante dopo un attacco non chiuso, un errore o una murata', cols: ['', 'Ripete', 'Palloni'],
-          rows: [...hit.filter(x => x.n >= 5).map(x => ({ c: [nm(sh, x.num), pc(x.same, x.n) + '%', `${x.same}/${x.n}`], m: pc(x.same, x.n) >= 50 ? 'hi' : '' })),
-            { c: ['In generale', pc(t.same, t.n) + '%', `${t.same}/${t.n}`], m: 'tot' }, { c: ['Dopo un punto', pc(kc.same, kc.n) + '%', `${kc.same}/${kc.n}`], m: 'tot' }],
-          foot: 'Attaccanti con almeno 5 palloni; in verde chi ripete almeno una volta su due.' });
+      // marked cases: a kind of failure after which he repeats clearly more (team: 8+ balls, 15 points over the
+      // general; one hitter: 4+ balls, 3+ repeated, 60%+), and insisting after a repetition that failed again
+      const caseHi = KS.filter(([k]) => (R2.tot[k]?.n || 0) >= 8 && pc(R2.tot[k].same, R2.tot[k].n) >= gen + 15);
+      const hitHi = []; for (const x of hit) for (const [k, l] of KS) { const o = x.o[k]; if (o?.n >= 4 && o.same >= 3 && pc(o.same, o.n) >= 60) hitHi.push({ x, k, l, o }); }
+      hitHi.sort((p, q) => q.o.same / q.o.n - p.o.same / p.o.n);
+      const ch = R2.tot.R || { n: 0, same: 0 }, chHit = hit.filter(x => (x.o.R?.same || 0) >= 2).sort((p, q) => q.o.R.same - p.o.R.same);
+      const flag = hitHi[0] ? `${nm(sh, hitHi[0].x.num)} dopo ${hitHi[0].k === 'A' ? 'palla non a terra' : hitHi[0].k === 'E' ? 'un suo errore' : hitHi[0].k === 'B' ? 'una murata' : hitHi[0].l} ${hitHi[0].o.same}/${hitHi[0].o.n}`
+        : caseHi[0] ? `dopo ${caseHi[0][1]} ${pc(R2.tot[caseHi[0][0]].same, R2.tot[caseHi[0][0]].n)}%` : '';
+      const cell = o => { if (!o?.n) return '—'; const v = pc(o.same, o.n); return { v: `${v}% (${o.same}/${o.n})`, m: o.n >= 4 && o.same >= 3 && v >= 60 ? 'hi' : '' }; };
+      add('rep', 'Palleggio', `Torna sullo stesso attaccante dopo un attacco non chiuso, un errore o una murata: in generale ${gen}% (${t.same}/${t.n})${list ? `; ${list}` : ''}. Dopo un punto: ${pc(kc.same, kc.n)}% (${kc.same}/${kc.n}).${hitHi.length ? ` Casi marcati: ${hitHi.slice(0, 3).map(h => `${nm(sh, h.x.num)} dopo ${h.l} ${h.o.same}/${h.o.n}`).join(', ')}.` : ''}${ch.n >= 5 ? ` Se la ripetizione va male, insiste ancora nel ${pc(ch.same, ch.n)}% (${ch.same}/${ch.n})${chHit.length ? `: ${chHit.map(x => `${nm(sh, x.num)} ${x.o.R.same} volte`).join(', ')}` : ''}.` : ''}`, t.n,
+        (key.length && pc(key[0].same, key[0].n) >= 40 ? `Ripete su ${key.slice(0, 2).filter(x => pc(x.same, x.n) >= 40).map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}%`).join(' · ')} (in generale ${gen}%)` : `Ripete poco: ${gen}% sullo stesso attaccante`) + (flag ? ` · ${flag}` : ''),
+        { lead: `Rialza allo stesso attaccante dopo un attacco non chiuso, un errore o una murata: ${gen}%`, cols: ['', ...KS.map(([, l]) => 'Dopo ' + l), 'Totale'],
+          rows: [...hit.filter(x => x.n >= 5).map(x => ({ c: [nm(sh, x.num), ...KS.map(([k]) => cell(x.o[k])), `${pc(x.same, x.n)}% (${x.same}/${x.n})`], m: pc(x.same, x.n) >= 50 ? 'hi' : '' })),
+            { c: ['In generale', ...KS.map(([k]) => { const c = cell(R2.tot[k]); return c === '—' ? c : { v: c.v, m: caseHi.some(([q]) => q === k) ? 'hi' : '' }; }), `${gen}% (${t.same}/${t.n})`], m: 'tot' },
+            ...(ch.n >= 5 ? [{ c: ['Insiste dopo una ripetizione andata male', ...KS.map(() => ''), `${pc(ch.same, ch.n)}% (${ch.same}/${ch.n})`], m: 'tot' }] : []),
+            { c: ['Dopo un punto', ...KS.map(() => ''), `${pc(kc.same, kc.n)}% (${kc.same}/${kc.n})`], m: 'tot' }],
+          foot: `Attaccanti con almeno 5 palloni. In verde: caselle con almeno 3 ripetizioni su 4+ palloni e 60% o più; riga attaccante in verde se ripete almeno una volta su due.${split ? '' : ' Foglio calcolato prima della v77: errore e murata insieme, ricarica gli scout per separarli.'}` });
     }
     const g = distTxt(A.recDist?.good), b = distTxt(A.recDist?.bad);
     add('rec_good', 'Palleggio', `Con ricezione buona (# +): ${g.t} (n ${g.n}).`, g.n, null,
@@ -3862,15 +3880,16 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const ORD = ['P1', 'P6', 'P5', 'P4', 'P3', 'P2'].filter(P => TP[P]);
       const nmS = n => n ? nm(sh, n) : '—';
       const cellZ = (P, z) => { const x = TP[P].zs.find(y => y.z === z); if (!x) return '—'; return { v: `${x.cp}% · ${nmS(x.who).replace(/ \(\d+\)$/, '')} (${x.n})`, m: TP[P].best?.z === z ? 'lo' : '' }; };
-      const rows = ORD.map(P => ({ c: [P, TP[P].avg + '%', ...TGT_Z.map(z => cellZ(P, z)), TP[P].best ? `${TP[P].best.z} · ${TP[P].best.conf}` : '—'] }));
+      const rows = ORD.map(P => ({ c: [P, TP[P].avg + '%', ...TGT_Z.map(z => cellZ(P, z)), TP[P].best ? `${TP[P].best.z} · ${TP[P].best.conf}` : '—',
+        TP[P].prevs.length ? TP[P].prevs.map(x => `da ${x.z} → ${nmS(x.prev.num).replace(/ \(\d+\)$/, '')} ${x.prev.p}%`).join(' · ') : '—'] }));
       const nBest = ORD.filter(P => TP[P].best).length;
       const prev = ORD.flatMap(P => TP[P].prevs.map(x => ({ c: [P, `${x.z} · ${nmS(x.who)}`, `${nmS(x.prev.num)} ${x.prev.p}%`, x.prev.n, x.conf || '—'] })));
       const late = ORD.flatMap(P => TP[P].lates.map(x => ({ c: [P, `${x.z} · ${nmS(x.who)}`, `${x.late.cp}% (${x.late.n})`, x.late.prev && x.late.prev.p >= 60 ? `${nmS(x.late.prev.num)} ${x.late.prev.p}%` : '—'] })));
       const first = ORD.find(P => TP[P].best);
       add('q_tgt', 'Battuta', `Dove battere per rotazione (loro cambio palla per zona di ricezione): ${ORD.map(P => `${P} ${TP[P].best ? `${TP[P].best.z} su ${nmS(TP[P].best.who)} ${TP[P].best.cp}% contro ${TP[P].best.other}%` : '—'}`).join('; ')}.`,
         ORD.reduce((t, P) => t + TP[P].n, 0), first ? `In ${first}: battere ${TP[first].best.z} su ${nmS(TP[first].best.who)} (cambio palla ${TP[first].best.cp}% contro ${TP[first].best.other}%)` : 'Battuta: nessuna zona nettamente migliore',
-        { lead: nBest ? `Dove battere: in rosso la zona dove fanno meno cambio palla (${nBest} rotazioni su ${ORD.length})` : 'Cambio palla per zona di battuta: nessuna zona nettamente migliore', cols: ['Loro', 'CP', 'Z5', 'Z6', 'Z1', 'Battere'], rows,
-          foot: 'CP = scambi vinti da loro in ricezione. In ogni casella: cambio palla quando battiamo lì · chi riceve di solito (battute). Zona consigliata se ha almeno 8 battute e 6 punti meno delle altre; confermato = anche nelle ultime 2 partite. Ricezioni senza zona nello scout: assegnate alla zona dove quel giocatore riceve di solito in quella rotazione.' });
+        { lead: nBest ? `Dove battere: in rosso la zona dove fanno meno cambio palla (${nBest} rotazioni su ${ORD.length})` : 'Cambio palla per zona di battuta: nessuna zona nettamente migliore', cols: ['Loro', 'CP', 'Z5', 'Z6', 'Z1', 'Battere', 'Poi attacca'], rows,
+          foot: 'CP = scambi vinti da loro in ricezione. In ogni casella: cambio palla quando battiamo lì · chi riceve di solito (battute). Zona consigliata se ha almeno 8 battute e 6 punti meno delle altre; confermato = anche nelle ultime 2 partite. Poi attacca: solo se dopo la ricezione da quella zona va allo stesso attaccante almeno 6 volte su 10 (10+ palloni; dettaglio in «Distribuzione»). Ricezioni senza zona nello scout: assegnate alla zona dove quel giocatore riceve di solito in quella rotazione.' });
       if (prev.length) add('q_tgt_d', 'Palleggio', `Prevalenze di distribuzione dopo la ricezione: ${prev.map(r => r.c.slice(0, 3).join(' ')).join('; ')}.`, prev.reduce((t, r) => t + r.c[3], 0),
         `Dopo ricezione ${prev[0].c[1]} in ${prev[0].c[0]}: ${prev[0].c[2]}`,
         { lead: 'Dopo la ricezione da una zona va quasi sempre allo stesso attaccante', cols: ['Loro', 'Ricezione', 'Primo attacco', 'Palloni', 'Ultime 2'], rows: prev, foot: 'Solo prevalenze di almeno 60% con almeno 10 palloni, su tutte le loro partite (anche scout non corretti).' });

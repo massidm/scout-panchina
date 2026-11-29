@@ -321,10 +321,13 @@ const DVW = (() => {
       let rally = [], set = null, score = [0, 0];
       const attSeq = [], srvSeq = {};
       let pend = null; // the last set of the previous rally, waiting for the first set of this one
-      const repRec = (k, setter, from, to) => {
+      // k: A attack not closed, E his error, B blocked, C his point; rep: the attack before was itself a repetition
+      // after a failure (X fails, set to X again, fails again: does the setter insist a third time?)
+      const repRec = (k, setter, from, to, rep) => {
         const R = A.rep2[setter] || (A.rep2[setter] = { tot: {}, by: {} });
         const t = R.tot[k] || (R.tot[k] = { n: 0, same: 0 }), b = deep(R.by, from); const bb = b[k] || (b[k] = { n: 0, same: 0 });
         t.n++; bb.n++; if (from === to) { t.same++; bb.same++; }
+        if (rep && k !== 'C') { const c = R.tot.R || (R.tot.R = { n: 0, same: 0 }), cb = b.R || (b.R = { n: 0, same: 0 }); c.n++; cb.n++; if (from === to) { c.same++; cb.same++; } }
       };
       const flush = (winner, after) => {
         if (!rally.length) { if (after) score = after; return; }
@@ -334,14 +337,14 @@ const DVW = (() => {
         const setN = parseInt(first[8], 10) || 1;
         // our sets, each with the attack that follows it (dumps and replayed balls, combination PR, left out)
         const pairs = []; { let last = null; for (const { c } of rally) { if (c.team !== side) continue; if (c.skill === 'E' && c.num) last = c; else if (c.skill === 'A' && c.num && last) { pairs.push({ s: last.num, a: c.num, ev: c.ev, pr: c.combo === 'PR' }); last = null; } } }
-        if (pend && pend.setN === setN && pairs[0] && !pairs[0].pr && pairs[0].s === pend.s) repRec(pend.k, pend.s, pend.a, pairs[0].a);
+        if (pend && pend.setN === setN && pairs[0] && !pairs[0].pr && pairs[0].s === pend.s) { repRec(pend.k, pend.s, pend.a, pairs[0].a, pend.rep); if (pend.k !== 'C' && pend.a === pairs[0].a) pairs[0].rep = true; }
         pend = null;
         pairs.forEach((x, j) => {
           if (x.pr) return;
           if (x.ev === '#') { pend = { k: 'C', s: x.s, a: x.a, setN }; return; }
-          if (x.ev === '=' || x.ev === '/') { pend = { k: 'B', s: x.s, a: x.a, setN }; return; }
+          if (x.ev === '=' || x.ev === '/') { pend = { k: x.ev === '=' ? 'E' : 'B', s: x.s, a: x.a, setN, rep: x.rep }; return; }
           const y = pairs[j + 1];
-          if (y) { if (!y.pr && y.s === x.s) repRec('A', x.s, x.a, y.a); } else pend = { k: 'A', s: x.s, a: x.a, setN };
+          if (y) { if (!y.pr && y.s === x.s) { repRec('A', x.s, x.a, y.a, x.rep); if (x.a === y.a) y.rep = true; } } else pend = { k: 'A', s: x.s, a: x.a, setN, rep: x.rep };
         });
         const lim = setN >= 5 ? 10 : 20;
         const clutch = Math.max(score[0], score[1]) >= lim && Math.abs(score[0] - score[1]) <= 3;
