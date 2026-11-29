@@ -285,6 +285,13 @@ input.needs { border-color: var(--warn) !important; }
   .muNet > small { color: var(--muted); } .muNet em.good { color: var(--ok); font-style: normal; font-size: 10px; } .muNet em.bad { color: var(--err); font-style: normal; font-size: 10px; }
   .muStep p { font-size: 12px; margin: 6px 0 0; } .muStep p small { color: var(--muted); }
   .muMore > summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+  .muPartW h4, .muMirW h4 { margin: 8px 0 2px; }
+  .muPartG { display: grid; grid-template-columns: 1fr; gap: 8px; } @media (min-width: 700px) { .muPartG { grid-template-columns: 1fr 1fr; } }
+  .muK { color: var(--muted); font-size: 10px; letter-spacing: .04em; font-weight: 600; }
+  .muPart tr[data-mupick] { cursor: pointer; } .muPart .muBig { font-size: 18px; } .muPart td.l, .muMir td.l, .muMir th.l { text-align: left; }
+  .muMir td { vertical-align: top; font-size: 12px; } .muMir td small { color: var(--muted); }
+  .muMir th[colspan] { text-align: left; color: var(--ink); font-size: 12px; } .muMir th.g, .muMir td.g { border-left: 2px solid var(--line); }
+  .mmL { white-space: nowrap; line-height: 1.35; } .mmL.hi { font-weight: 700; } .mmL.hi b { color: var(--accent); } .mmL.lo { color: var(--err); font-weight: 600; }
   .spark { width: 70px; height: 24px; display: block; margin: auto; } .spark path { fill: none; stroke: var(--ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; } .spark circle { fill: var(--ink); } .spark .sa { stroke: var(--muted); stroke-dasharray: 3 2; stroke-width: 1; vector-effect: non-scaling-stroke; }
   .lgTrend tr.spk td { background: var(--field); }
   .lgPl tr.lgP { cursor: pointer; } .lgPl tr.lgP.on td { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
@@ -294,13 +301,22 @@ input.needs { border-color: var(--warn) !important; }
   #muOv .ovBox { width: min(1440px, 100%); }
   #muOv .ovHead { gap: 10px; } #muOv .ovHead h2 { margin-right: auto; } #muSheet { max-width: 280px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: inherit; }
   .muLayout { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 1000px) { .muLayout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .muVis { position: sticky; top: 0; } }
+  @media (min-width: 1000px) { .muLayout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
   #muOv .muSix select { font-size: 13px; padding: 6px 4px; } #muOv .muGridT { font-size: 12px; } #muOv .muGridT td.mg1 b { font-size: 15px; }
   #muOv .mc b { font-size: 16px; } #muOv .mc span { font-size: 10px; } #muOv .muStart > b { font-size: 34px; }
+  .insLead { margin: 0; font-size: 14px; font-weight: 700; }
+  .insWrap { overflow-x: auto; }
+  .insTab { border-collapse: collapse; font-size: 13px; min-width: 60%; }
+  .insTab th { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .insTab td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .insTab .l { text-align: left; } .insTab td.l { font-weight: 600; }
+  .insTab tr.hi td.l, .insTab td.hi { color: var(--ok); font-weight: 700; } .insTab tr.lo td.l, .insTab td.lo { color: var(--err); font-weight: 700; }
+  .insTab tr.tot td { color: var(--muted); font-weight: 400; }
+  .insFoot { margin: 0; font-size: 11px; color: var(--muted); }
 </style>
 
 <header class="bar">
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v74</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v75</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>

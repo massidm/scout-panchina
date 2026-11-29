@@ -79,6 +79,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .setinfo b{font-family:var(--f-display);font-size:20px;color:var(--ink);letter-spacing:0}
 .rotchip{font-family:var(--f-display);font-weight:700;font-size:15px;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:6px}
 .rotchip.opp{background:var(--surface2);color:var(--ink)}
+.srvbanner{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent);color:#fff;border-radius:10px;padding:8px 12px}
+.srvbanner .sb-l{font-family:var(--f-display);font-weight:700;font-size:14px;letter-spacing:.08em;opacity:.85}
+.srvbanner b{font-family:var(--f-display);font-size:28px;line-height:1.05;font-weight:700}
+.srvbanner small{flex-basis:100%;font-size:12px;opacity:.9}
+.tile .mcall{display:flex;flex-direction:column;align-items:center;max-width:96%;line-height:1.1;color:#fff;background:#1F5FA8;border-radius:8px;padding:3px 8px 4px;margin-top:4px}
+.tile .mcall b{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.02em}
+.tile .mcall span{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){ .tile .mcall b{font-size:16px} .tile .mcall span{font-size:10px} .tile .mcall{padding:2px 5px;margin-top:2px} }
 .planline{display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.3;background:var(--surface);border-radius:8px;padding:5px 8px;border-left:4px solid var(--accent)}
 .planline .pl-h{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
 .planline small{color:var(--muted)} .pl-n{font-style:italic;color:var(--muted)}
@@ -601,7 +609,7 @@ const VLABEL = {
 };
 const VCLASS = {'#':'v-k','+':'v-p','-':'v-n','/':'v-b','=':'v-e'};
 const TEAM = 'GARLASCO';
-const APP_VERSION = '1.4.2 · 23/11/2026';
+const APP_VERSION = '1.5 · 29/11/2026';
 
 const DEFAULT_ROSTER = [
   [15,'Giulio De Benedittis','P'],[6,'Francesco Tarditi','P'],[28,'Francesco Tuis','O'],
@@ -720,6 +728,12 @@ function scorebar(){
 
 /* ---------- piano avversario (dal foglio gara: matchup) ---------- */
 // piani lasciati dal foglio gara su questo dispositivo (stessa app, stessa memoria del browser)
+// il piano del foglio gara su questo dispositivo con lo stesso avversario (parole del nome in comune), il più recente
+function planFor(opp){
+  const tok=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!['volley','pallavolo','volleyball','asd','ssd','team'].includes(w));
+  const a=new Set(tok(opp)); if(!a.size) return null;
+  return localPlans().find(p=>tok(p.opp).some(w=>a.has(w)))||null;
+}
 function localPlans(){ try{ const o=JSON.parse(localStorage.getItem('fogliogara.plans')||'{}'); return Object.values(o).filter(p=>p&&p.rot).sort((a,b)=>String(b.made).localeCompare(String(a.made))); }catch(e){ return []; } }
 const plan = () => { const m=cur(); return m && m.plan && m.plan.rot ? m.plan : null; };
 const planTxt = {
@@ -727,15 +741,41 @@ const planTxt = {
   block: R => (R.attack||[]).filter(a=>a.front).map(a=>`${esc(a.name)} ${a.share}%${a.calls&&a.calls.length?` <small>${esc(a.calls.join(', '))}</small>`:''}`).join(' · '),
   back: R => (R.attack||[]).filter(a=>!a.front&&a.share>=15).map(a=>`${esc(a.name)} ${a.share}%`).join(' · ')
 };
+// chi dei nostri in prima linea sta a muro su chi (dopo il cambio di posto: schiacciatori in 4, centrali in 3,
+// opposto e palleggiatore in 2; davanti a ognuno l'attaccante loro nella zona opposta) con la chiamata del foglio
+// "Spinta 4: M-1" -> { call: 'M-1', lbl: 'spinta 4' }; più chiamate: la prima grande, le altre piccole
+function splitCall(c){ const t=String(c||''), i=t.lastIndexOf(':'); return i<0? {call:t.trim(), lbl:''} : {call:t.slice(i+1).trim(), lbl:t.slice(0,i).trim().toLowerCase()}; }
+function planBlocks(s){
+  const pl=plan(), opp=ST&&ST.rally&&ST.rally.opp; if(!pl||!opp||!s||s.over) return {};
+  const R=pl.rot['P'+opp]; if(!R||!R.frontZ) return {};
+  const out={}, MIR={4:'2',3:'3',2:'4'};
+  for(const o of GS.onCourt(s)){
+    if(o.lib||o.zone<2||o.zone>4) continue;
+    const f=(GS.roleOfSlot(s,o.slot)||'')[0], bz=f==='S'?4:f==='C'?3:2, t=R.frontZ[MIR[bz]];
+    if(t) out[o.id]={name:t.name, calls:(t.calls||[]).map(splitCall).filter(x=>x.call)};
+  }
+  return out;
+}
+// quando battiamo noi: dove battere, grande, in cima
+function serveBanner(){
+  const pl=plan(), s=ST&&ST.set, opp=ST&&ST.rally&&ST.rally.opp;
+  if(!pl||!s||s.over||!opp||ST.rally.serve!=='us') return '';
+  const R=pl.rot['P'+opp]; if(!R) return '';
+  if(R.tgt) return `<div class="srvbanner"><span class="sb-l">BATTI</span><b>${esc(R.tgt.zone)} · ${esc(R.tgt.name)}</b><small>${esc(R.tgt.why)}${R.tgt.conf&&R.tgt.conf!=='pochi dati'?' · '+esc(R.tgt.conf)+' nelle ultime 2':''}</small></div>`;
+  const x=(R.serve||[])[0]; if(!x) return '';
+  return `<div class="srvbanner"><span class="sb-l">BATTI SU</span><b>${esc(x.name)}${x.zone?' · '+esc(x.zone):''}</b><small>riceve peggio${x.eff!=null?` (${x.eff}%)`:''}</small></div>`;
+}
 function planLine(){
   const pl=plan(), s=ST&&ST.set; if(!pl||!s||s.over) return '';
   const opp=ST.rally.opp;
   if(!opp) return `<div class="planline"><span class="pl-h">Piano ${esc(pl.opp)}</span><span>Manca la loro rotazione: indicala in “Correggi”.</span></div>`;
   const R=pl.rot['P'+opp]; if(!R) return '';
   const srv=ST.rally.serve==='us';
+  const prev=(R.prev||[]).map(x=>`ric. ${esc(x.zone)}${x.rec?' ('+esc(x.rec)+')':''} → ${esc(x.att)} ${x.p}%`).join(' · ');
   return `<div class="planline"><span class="pl-h">Loro P${opp}${R.cp!=null?` · CP ${R.cp}%`:''}</span>
-    ${srv&&R.serve&&R.serve.length?`<span><b>Batti</b> ${planTxt.serve(R)}</span>`:''}
-    <span><b>Muro</b> ${planTxt.block(R)||'—'}${planTxt.back(R)?` · <i>dietro</i> ${planTxt.back(R)}`:''}</span>
+    ${R.frontZ?'':`<span><b>Muro</b> ${planTxt.block(R)||'—'}</span>`}
+    ${planTxt.back(R)?`<span><b>Dietro</b> ${planTxt.back(R)}</span>`:''}
+    ${srv&&prev?`<span><b>Dopo la ricezione</b> ${prev}</span>`:''}
     ${R.note?`<span class="pl-n">${esc(R.note)}</span>`:''}</div>`;
 }
 function planPanel(){
@@ -744,7 +784,9 @@ function planPanel(){
   const order=opp? [0,1,2].map(i=>((opp-1-i)%6+6)%6+1) : [1,6,5,4,3,2];
   const card=P=>{ const R=pl.rot['P'+P]; if(!R) return ''; return `<div class="pp ${P===opp?'now':''}"><div class="pp-h"><b>P${P}</b>${P===opp?' <span class="cur-tag">ORA</span>':''}${R.cp!=null?` <small>cambio palla ${R.cp}%</small>`:''}</div>
     <div><small>Davanti</small> ${esc((R.front||[]).join(' · '))}</div>
-    <div><small>Batti su</small> ${planTxt.serve(R)||'—'}</div>
+    <div><small>Batti</small> ${R.tgt?`<b>${esc(R.tgt.zone)} · ${esc(R.tgt.name)}</b> <small>${esc(R.tgt.why)}</small>`:(planTxt.serve(R)||'—')}</div>
+    ${R.frontZ?`<div><small>Muro</small> ${['4','3','2'].filter(z=>R.frontZ[z]).map(z=>{ const t=R.frontZ[z], c=(t.calls||[]).map(splitCall)[0]; return `${esc(t.name)}${c?` <b>${esc(c.call)}</b>`:''}`; }).join(' · ')}</div>`:''}
+    ${(R.prev||[]).length?`<div><small>Dopo la ricezione</small> ${(R.prev||[]).map(x=>`${esc(x.zone)} → ${esc(x.att)} ${x.p}%`).join(' · ')}</div>`:''}
     <div><small>Attaccano</small> ${(R.attack||[]).map(a=>`${esc(a.name)} ${a.share}%${a.eff!=null?` <small>eff ${a.eff}%</small>`:''}${a.front?'':' <small>(dietro)</small>'}${a.calls&&a.calls.length?` <small>${esc(a.calls.join(', '))}</small>`:''}`).join(' · ')||'—'}</div>
     ${R.note?`<div class="pl-n">${esc(R.note)}</div>`:''}</div>`; };
   return `<section class="panel"><h2>Piano ${esc(pl.opp)}</h2>${opp?'':'<p class="note" style="margin-top:0">Rotazione avversaria non indicata: tutte le rotazioni.</p>'}<div class="ppgrid">${order.map(card).join('')}</div>
@@ -761,14 +803,17 @@ function viewPartita(){
     const lay = DB.prefs.layout==='zona' ? null : GS.layout(ST);
     const oc = lay || GS.onCourt(s);
     const setStats=GS.stats(ST, s.no).players;
+    const blk = planBlocks(s);
     const order = flip? [1,6,5,2,3,4] : [4,3,2,5,6,1];
     court = order.map(z=>{
       const o=oc[z-1]; const p=P(o.id); const vp=(setStats[o.id]||{vp:0}).vp;
       const isSrv = !s.over && ST.rally.serve==='us' && !o.lib && o.id===ST.rally.server;
-      return `<button class="tile ${o.lib?'lib':''} ${ui.sel===o.id?'sel':''}" data-a="selp" data-id="${o.id}" aria-label="${esc(p.num+' '+p.short)}">
+      const bk = blk[o.id];
+      return `<button class="tile ${o.lib?'lib':''} ${ui.sel===o.id?'sel':''} ${bk?'hasblk':''}" data-a="selp" data-id="${o.id}" aria-label="${esc(p.num+' '+p.short)}">
         <span class="z">${lay? esc(o.role) : 'Z'+z}</span>${isSrv?'<span class="srvtag"><span class="ball"></span>BATTE</span>':''}
         <span class="num">${esc(p.num)}</span><span class="nm">${esc(p.short)}</span>
         <span class="meta"><span class="role">${esc(p.role||'')}</span><span class="vp ${vcls(vp)}">${sgn(vp)}</span></span>
+        ${bk?`<span class="mcall">${bk.calls.length?`<b>${esc(bk.calls[0].call)}</b>`:'<b>muro</b>'}<span>su ${esc(bk.name)}${bk.calls[0]&&bk.calls[0].lbl?` · ${esc(bk.calls[0].lbl)}`:''}${bk.calls.length>1?` · ${bk.calls.slice(1).map(x=>esc(x.call+(x.lbl?' '+x.lbl:''))).join(' · ')}`:''}</span></span>`:''}
       </button>`;
     }).join('');
   }
@@ -777,6 +822,7 @@ function viewPartita(){
     ${scorebar()}
     <section class="work">
       <div class="courtwrap ${flip?'flip':''}">
+        ${serveBanner()}
         <div class="net"><span>rete</span></div>
         ${s && !s.over && ST.rally.rot ? `<div class="courthead"><b>P${ST.rally.rot}</b><span>${ST.rally.serve==='us'?'Battuta':'Ricezione'}${ST.rally.rot===1&&ST.rally.serve==='them'?(s.p1inv?' · invertita':' · O–C–S'):''}</span></div>` : ''}
         <div class="court">${court || `<div style="grid-column:1/-1;grid-row:1/-1;display:flex;align-items:center;justify-content:center;color:var(--muted)">La formazione compare qui</div>`}</div>
@@ -1138,7 +1184,9 @@ function act(a,d,el,e){
     case 'newm': {
       const opp=(document.getElementById('newOpp').value||'').trim(); const date=document.getElementById('newDate').value||today();
       if(!opp){ toast('Scrivi il nome dell’avversario'); return; }
-      const nm={id:uid(),opp,date,events:[],created:Date.now()}; DB.matches.push(nm); DB.currentId=nm.id; save(); recompute();
+      const nm={id:uid(),opp,date,events:[],created:Date.now()};
+      const pp=planFor(opp); if(pp){ nm.plan=pp; toast('Piano '+(pp.opp||'avversario')+' collegato'); }
+      DB.matches.push(nm); DB.currentId=nm.id; save(); recompute();
       ui.newOpp=''; ui.tab='partita'; openForm(); break; }
     case 'addp': { const id='p'+uid(); DB.roster.push({id,num:'',name:'Nuovo giocatore',short:'Nuovo',role:'S',active:true}); save(); break; }
     case 'togglep': { const p=DB.roster.find(x=>x.id===d.id); p.active=!p.active; save(); break; }

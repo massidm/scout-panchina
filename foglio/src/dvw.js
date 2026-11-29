@@ -432,7 +432,7 @@ const DVW = (() => {
       // for the standard questions (and the girone baseline): pass by serve type and zone, team and per player;
       // their attacks by situation (blocked); the attacks against them (their block) by their rotation;
       // side-out and break point after a time-out and from 20 on; serve per player
-      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
+      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, tgt: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
     const roleOf = {}; for (const pl of p.players?.[side] || []) roleOf[pl.num] = pl.roleCode;
     const recZone = z => ({ 1: 'Z1', 9: 'Z1', 6: 'Z6', 8: 'Z6', 5: 'Z5', 7: 'Z5', 2: 'corta', 3: 'corta', 4: 'corta' })[z] || '';
     const recCnt = (o, ev) => { o.n = (o.n || 0) + 1; if (ev === '#' || ev === '+') o.g = (o.g || 0) + 1; if (ev === '=' || ev === '/') o.b = (o.b || 0) + 1; };
@@ -450,6 +450,18 @@ const DVW = (() => {
         const o = srv.team === side ? T.bp : T.so; o.n++;
         if (rallyP) { const r = (srv.team === side ? T.bpRot : T.soRot), x = r[rallyP] || (r[rallyP] = { n: 0, won: 0 }); x.n++; if (winner === side) x.won++; }
         if (winner === side) { o.won++; const last = [...rally].reverse().find(c => c.team === side && 'SAB'.includes(c.skill)); if (last && last.ev === '#') o.pts++; } // own points only (DataVolley), no opponent errors
+        // where the other team served on us: by our rotation, the receiver and his zone ('?' when the scout has no
+        // zones): side-out won, and who attacked first after that pass; the same from 20 on
+        if (srv.team !== side && rallyP) {
+          const ri = rally.findIndex(c => c.team === side && c.skill === 'R'), rc = ri >= 0 ? rally[ri] : null;
+          if (rc && rc.num) {
+            const z = recZone(rc.ez) || recZone(srv.ez) || '?', key = rc.num + '|' + z;
+            const at = rally.slice(ri + 1).find(c => c.team === side && c.skill === 'A');
+            const P = T.tgt[rallyP] || (T.tgt[rallyP] = {}), o2 = P[key] || (P[key] = { n: 0, won: 0, att: {} });
+            o2.n++; if (winner === side) o2.won++; if (at?.num) o2.att[at.num] = (o2.att[at.num] || 0) + 1;
+            if (lim) { o2.nl = (o2.nl || 0) + 1; if (winner === side) o2.wl = (o2.wl || 0) + 1; if (at?.num) { o2.attL = o2.attL || {}; o2.attL[at.num] = (o2.attL[at.num] || 0) + 1; } }
+          }
+        }
       }
       let recQ = null, first = true;
       for (const c of rally) {

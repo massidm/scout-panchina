@@ -285,6 +285,13 @@ input.needs { border-color: var(--warn) !important; }
   .muNet > small { color: var(--muted); } .muNet em.good { color: var(--ok); font-style: normal; font-size: 10px; } .muNet em.bad { color: var(--err); font-style: normal; font-size: 10px; }
   .muStep p { font-size: 12px; margin: 6px 0 0; } .muStep p small { color: var(--muted); }
   .muMore > summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+  .muPartW h4, .muMirW h4 { margin: 8px 0 2px; }
+  .muPartG { display: grid; grid-template-columns: 1fr; gap: 8px; } @media (min-width: 700px) { .muPartG { grid-template-columns: 1fr 1fr; } }
+  .muK { color: var(--muted); font-size: 10px; letter-spacing: .04em; font-weight: 600; }
+  .muPart tr[data-mupick] { cursor: pointer; } .muPart .muBig { font-size: 18px; } .muPart td.l, .muMir td.l, .muMir th.l { text-align: left; }
+  .muMir td { vertical-align: top; font-size: 12px; } .muMir td small { color: var(--muted); }
+  .muMir th[colspan] { text-align: left; color: var(--ink); font-size: 12px; } .muMir th.g, .muMir td.g { border-left: 2px solid var(--line); }
+  .mmL { white-space: nowrap; line-height: 1.35; } .mmL.hi { font-weight: 700; } .mmL.hi b { color: var(--accent); } .mmL.lo { color: var(--err); font-weight: 600; }
   .spark { width: 70px; height: 24px; display: block; margin: auto; } .spark path { fill: none; stroke: var(--ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; } .spark circle { fill: var(--ink); } .spark .sa { stroke: var(--muted); stroke-dasharray: 3 2; stroke-width: 1; vector-effect: non-scaling-stroke; }
   .lgTrend tr.spk td { background: var(--field); }
   .lgPl tr.lgP { cursor: pointer; } .lgPl tr.lgP.on td { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
@@ -294,15 +301,24 @@ input.needs { border-color: var(--warn) !important; }
   #muOv .ovBox { width: min(1440px, 100%); }
   #muOv .ovHead { gap: 10px; } #muOv .ovHead h2 { margin-right: auto; } #muSheet { max-width: 280px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: inherit; }
   .muLayout { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 1000px) { .muLayout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .muVis { position: sticky; top: 0; } }
+  @media (min-width: 1000px) { .muLayout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
   #muOv .muSix select { font-size: 13px; padding: 6px 4px; } #muOv .muGridT { font-size: 12px; } #muOv .muGridT td.mg1 b { font-size: 15px; }
   #muOv .mc b { font-size: 16px; } #muOv .mc span { font-size: 10px; } #muOv .muStart > b { font-size: 34px; }
+  .insLead { margin: 0; font-size: 14px; font-weight: 700; }
+  .insWrap { overflow-x: auto; }
+  .insTab { border-collapse: collapse; font-size: 13px; min-width: 60%; }
+  .insTab th { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .insTab td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .insTab .l { text-align: left; } .insTab td.l { font-weight: 600; }
+  .insTab tr.hi td.l, .insTab td.hi { color: var(--ok); font-weight: 700; } .insTab tr.lo td.l, .insTab td.lo { color: var(--err); font-weight: 700; }
+  .insTab tr.tot td { color: var(--muted); font-weight: 400; }
+  .insFoot { margin: 0; font-size: 11px; color: var(--muted); }
 .toScout { display: inline-flex; align-items: center; gap: 6px; background: #3E7D14; color: #fff !important; text-decoration: none; font-weight: 800; font-size: 16px; letter-spacing: .04em; padding: 10px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.25); } .toScout:active { transform: translateY(1px); } @media (max-width: 480px) { .toScout { flex-basis: 100%; justify-content: center; } }
 </style>
 
 <header class="bar">
   <a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v74</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v75</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>
@@ -808,7 +824,7 @@ const DVW = (() => {
       // for the standard questions (and the girone baseline): pass by serve type and zone, team and per player;
       // their attacks by situation (blocked); the attacks against them (their block) by their rotation;
       // side-out and break point after a time-out and from 20 on; serve per player
-      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
+      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, tgt: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
     const roleOf = {}; for (const pl of p.players?.[side] || []) roleOf[pl.num] = pl.roleCode;
     const recZone = z => ({ 1: 'Z1', 9: 'Z1', 6: 'Z6', 8: 'Z6', 5: 'Z5', 7: 'Z5', 2: 'corta', 3: 'corta', 4: 'corta' })[z] || '';
     const recCnt = (o, ev) => { o.n = (o.n || 0) + 1; if (ev === '#' || ev === '+') o.g = (o.g || 0) + 1; if (ev === '=' || ev === '/') o.b = (o.b || 0) + 1; };
@@ -826,6 +842,18 @@ const DVW = (() => {
         const o = srv.team === side ? T.bp : T.so; o.n++;
         if (rallyP) { const r = (srv.team === side ? T.bpRot : T.soRot), x = r[rallyP] || (r[rallyP] = { n: 0, won: 0 }); x.n++; if (winner === side) x.won++; }
         if (winner === side) { o.won++; const last = [...rally].reverse().find(c => c.team === side && 'SAB'.includes(c.skill)); if (last && last.ev === '#') o.pts++; } // own points only (DataVolley), no opponent errors
+        // where the other team served on us: by our rotation, the receiver and his zone ('?' when the scout has no
+        // zones): side-out won, and who attacked first after that pass; the same from 20 on
+        if (srv.team !== side && rallyP) {
+          const ri = rally.findIndex(c => c.team === side && c.skill === 'R'), rc = ri >= 0 ? rally[ri] : null;
+          if (rc && rc.num) {
+            const z = recZone(rc.ez) || recZone(srv.ez) || '?', key = rc.num + '|' + z;
+            const at = rally.slice(ri + 1).find(c => c.team === side && c.skill === 'A');
+            const P = T.tgt[rallyP] || (T.tgt[rallyP] = {}), o2 = P[key] || (P[key] = { n: 0, won: 0, att: {} });
+            o2.n++; if (winner === side) o2.won++; if (at?.num) o2.att[at.num] = (o2.att[at.num] || 0) + 1;
+            if (lim) { o2.nl = (o2.nl || 0) + 1; if (winner === side) o2.wl = (o2.wl || 0) + 1; if (at?.num) { o2.attL = o2.attL || {}; o2.attL[at.num] = (o2.attL[at.num] || 0) + 1; } }
+          }
+        }
       }
       let recQ = null, first = true;
       for (const c of rally) {
@@ -3003,7 +3031,9 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       roster: S.roster, setters: S.setters, bySetter: S.bySetter, attacks: S.attacks, serves: S.serves, totals: S.totals, analysis: S.analysis, callDesc, combos,
       starts: S.starts.map(x => ({ d: normDate(x.date), w: x.w, P: x.P, served: x.served, setter: x.setter, lu: x.lu })), calledFrom: S.calledFrom,
       corrFiles: files.filter(f => f.corr ?? isCorrFile(f.name)).length,
-      ts: tsMerge(files.map(f => DVW.teamStats(f.p, f.side)))
+      ts: tsMerge(files.map(f => DVW.teamStats(f.p, f.side))),
+      // serve targets of the last 2 matches and of the ones before, to check whether the last ones confirm the others
+      ...tgtSplit(files.map(f => ({ p: f.p, side: f.side, d: normDate(f.p.date) })))
     };
     if (!sh.meta.opp) sh.meta.opp = SHEET.shortName(oppName);
     if (!sh.setter || !S.bySetter[sh.setter]) sh.setter = S.setter;
@@ -3609,11 +3639,16 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     const n = Object.values(m || {}).reduce((x, y) => x + y, 0);
     return { n, t: `posto 4 ${pc(m?.F || 0, n)}% · centro ${pc(m?.C || 0, n)}% · posto 2 ${pc(m?.B || 0, n)}%${m?.P ? ` · pipe ${pc(m.P, n)}%` : ''}` };
   }
+  // distribution as table cells: posto 4 / centro / posto 2 / pipe
+  const DIST_COLS = ['Posto 4', 'Centro', 'Posto 2', 'Pipe'];
+  const distCells = m => { const n = Object.values(m || {}).reduce((x, y) => x + y, 0); return [pc(m?.F || 0, n) + '%', pc(m?.C || 0, n) + '%', pc(m?.B || 0, n) + '%', m?.P ? pc(m.P, n) + '%' : '—', n]; };
+  const distRow = (label, m, mk = '') => { const c = distCells(m); return { c: [label, ...c.slice(0, 4), c[4]], m: mk }; };
   function insights(sh) {
     const A = sh.stats?.analysis;
     if (!A) return [];
     const out = [];
-    const add = (id, cat, text, n, key) => { if (n >= 6) out.push({ id, cat, text, n, weak: n < 15, key: key || text }); };
+    // tab: { lead, cols, rows, foot } shows the analysis as a small table (the text stays for the notes)
+    const add = (id, cat, text, n, key, tab) => { if (n >= 6) out.push({ id, cat, text, n, weak: n < 15, key: key || text, tab }); };
     // repetition on the same hitter, the setter's own sets: attack not closed (same rally, or the first set of the
     // next point) + after his error or block; after his point apart. Percentages only: the coach judges them.
     const R2 = A.rep2?.[sh.setter];
@@ -3624,18 +3659,26 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const list = hit.map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}% (${x.same}/${x.n})`).join(', ');
       const key = hit.filter(x => x.n >= 5).sort((x, y) => y.same / y.n - x.same / x.n);
       add('rep', 'Palleggio', `Torna sullo stesso attaccante dopo un attacco non chiuso o dopo un errore/murata: in generale ${pc(t.same, t.n)}% (${t.same}/${t.n})${list ? `; ${list}` : ''}. Dopo un punto: ${pc(kc.same, kc.n)}% (${kc.same}/${kc.n}).`, t.n,
-        key.length ? `Ripete: ${key.map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}%`).join(', ')}` : `Ripete sullo stesso attaccante nel ${pc(t.same, t.n)}%`);
+        key.length && pc(key[0].same, key[0].n) >= 40 ? `Ripete su ${key.slice(0, 2).filter(x => pc(x.same, x.n) >= 40).map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}%`).join(' · ')} (in generale ${pc(t.same, t.n)}%)` : `Ripete poco: ${pc(t.same, t.n)}% sullo stesso attaccante`,
+        { lead: 'Rialza allo stesso attaccante dopo un attacco non chiuso, un errore o una murata', cols: ['', 'Ripete', 'Palloni'],
+          rows: [...hit.filter(x => x.n >= 5).map(x => ({ c: [nm(sh, x.num), pc(x.same, x.n) + '%', `${x.same}/${x.n}`], m: pc(x.same, x.n) >= 50 ? 'hi' : '' })),
+            { c: ['In generale', pc(t.same, t.n) + '%', `${t.same}/${t.n}`], m: 'tot' }, { c: ['Dopo un punto', pc(kc.same, kc.n) + '%', `${kc.same}/${kc.n}`], m: 'tot' }],
+          foot: 'Attaccanti con almeno 5 palloni; in verde chi ripete almeno una volta su due.' });
     }
     const g = distTxt(A.recDist?.good), b = distTxt(A.recDist?.bad);
-    add('rec_good', 'Palleggio', `Con ricezione buona (# +): ${g.t} (n ${g.n}).`, g.n);
-    add('rec_bad', 'Palleggio', `Con ricezione scarsa (! - /): ${b.t} (n ${b.n}).`, b.n);
+    add('rec_good', 'Palleggio', `Con ricezione buona (# +): ${g.t} (n ${g.n}).`, g.n, null,
+      { lead: 'Distribuzione dopo ricezione buona (# +)', cols: ['', ...DIST_COLS, 'Palloni'], rows: [distRow('Ricezione # +', A.recDist?.good)] });
+    add('rec_bad', 'Palleggio', `Con ricezione scarsa (! - /): ${b.t} (n ${b.n}).`, b.n, null,
+      { lead: 'Distribuzione dopo ricezione scarsa (! − /)', cols: ['', ...DIST_COLS, 'Palloni'], rows: [distRow('Ricezione ! − /', A.recDist?.bad), distRow('(con # +)', A.recDist?.good, 'tot')] });
     // setter on a pass from zone 1, compared with all good passes
     if (A.recZ1) {
       const z = distTxt(A.recZ1.good), zb = distTxt(A.recZ1.bad);
       const topCall = o => { const e = Object.entries(o || {}).sort((x, y) => y[1] - x[1])[0]; const t = Object.values(o || {}).reduce((x, y) => x + y, 0); return e ? `${e[0]} ${pc(e[1], t)}%` : ''; };
       const cz = topCall(A.recZ1.goodCall), cg = topCall(A.recGoodCall);
       add('rec_z1', 'Palleggio', `Con ricezione buona da zona 1: ${z.t} (n ${z.n})${cz ? ` · chiamata più usata ${cz}` : ''}. Con tutte le ricezioni buone: ${g.t}${cg ? ` · ${cg}` : ''}.${zb.n >= 4 ? ` Con ricezione scarsa da zona 1: ${zb.t} (n ${zb.n}).` : ''}`, z.n,
-        `Ricezione da zona 1: ${z.t}`);
+        `Ricezione da zona 1: ${z.t}`,
+        { lead: 'Ricezione da zona 1 contro tutte le ricezioni', cols: ['', ...DIST_COLS, 'Palloni'], rows: [distRow('Da zona 1, # +', A.recZ1.good, 'hi'), ...(zb.n >= 4 ? [distRow('Da zona 1, ! −', A.recZ1.bad)] : []), distRow('Tutte # +', A.recDist?.good, 'tot')],
+          foot: [cz && `Chiamata più usata da zona 1: ${cz}`, cg && `con tutte: ${cg}`].filter(Boolean).join(' · ') });
     }
     // hitter after his own pass: better or worse than usual?
     const effP = o => o && o.n ? Math.round(100 * ((o.k || 0) - (o.e || 0)) / o.n) : null;
@@ -3647,29 +3690,37 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const d = own - ref;
       const verdict = d <= -10 ? 'peggiora' : d >= 10 ? 'migliora' : 'resta simile';
       add('own_' + num, 'Attacco', `${nm(sh, num)} sul primo attacco dopo la propria ricezione: efficienza ${own}% (n ${o.n})${oth != null ? `; quando riceve un altro ${oth}% (n ${A.othRec[num].n})` : ''}; in generale ${all}% (n ${A.eff[num].n}): ${verdict}.`, o.n,
-        `${nm(sh, num)} dopo aver ricevuto ${verdict}: efficienza ${own}% (${ref === oth ? 'se riceve un altro' : 'in generale'} ${ref}%)`);
+        `${nm(sh, num)} dopo aver ricevuto ${verdict}: efficienza ${own}% (${ref === oth ? 'se riceve un altro' : 'in generale'} ${ref}%)`,
+        { lead: `${nm(sh, num)} dopo la propria ricezione: ${verdict}`, cols: ['Primo attacco', 'Efficienza', 'Attacchi'],
+          rows: [{ c: ['dopo la sua ricezione', own + '%', o.n], m: d <= -10 ? 'lo' : d >= 10 ? 'hi' : '' }, ...(oth != null ? [['se riceve un altro', oth + '%', A.othRec[num].n]] : []), { c: ['in generale', all + '%', A.eff[num].n], m: 'tot' }] });
     }
     const f = topShares(sh, A.firstAtt);
-    if (f.list.length) add('first', 'Attacco', `Primo attacco dopo la ricezione: ${f.list.map(x => `${x.name} ${x.p}%`).join(', ')} (n ${f.n}).`, f.n, `Primo pallone dopo ricezione: ${f.list[0].name} ${f.list[0].p}%`);
+    if (f.list.length) add('first', 'Attacco', `Primo attacco dopo la ricezione: ${f.list.map(x => `${x.name} ${x.p}%`).join(', ')} (n ${f.n}).`, f.n, `Primo pallone dopo ricezione: ${f.list[0].name} ${f.list[0].p}%`,
+      { lead: `Primo attacco dopo la ricezione (${f.n} palloni)`, cols: ['Attaccante', 'Quota'], rows: f.list.map((x, i) => ({ c: [x.name, x.p + '%'], m: i === 0 ? 'hi' : '' })) });
     const all = topShares(sh, A.allAtt, 30);
     const shareAll = num => all.list.find(x => x.num === num)?.p || 0;
     const l = topShares(sh, A.laterAtt);
-    if (l.list.length) add('later', 'Attacco', `Negli scambi lunghi (dal 3° attacco in poi): ${l.list.map(x => `${x.name} ${x.p}% (in generale ${shareAll(x.num)}%)`).join(', ')} (n ${l.n}).`, l.n, `Scambi lunghi: palla a ${l.list[0].name} (${l.list[0].p}%)`);
+    if (l.list.length) add('later', 'Attacco', `Negli scambi lunghi (dal 3° attacco in poi): ${l.list.map(x => `${x.name} ${x.p}% (in generale ${shareAll(x.num)}%)`).join(', ')} (n ${l.n}).`, l.n, `Scambi lunghi: palla a ${l.list[0].name} (${l.list[0].p}%)`,
+      { lead: `Scambi lunghi, dal 3° attacco in poi (${l.n} palloni)`, cols: ['Attaccante', 'Quota', 'In generale'], rows: l.list.map(x => ({ c: [x.name, x.p + '%', shareAll(x.num) + '%'], m: x.p - shareAll(x.num) >= 8 ? 'hi' : '' })) });
     const cl = topShares(sh, A.clutch), rest = topShares(sh, A.rest, 30);
     const shareRest = num => rest.list.find(x => x.num === num)?.p || 0;
-    if (cl.list.length) add('clutch', 'Attacco', `Punto a punto (da 20 in su con distacco fino a 3; da 10 al tie-break): ${cl.list.map(x => `${x.name} ${x.p}% (nel resto ${shareRest(x.num)}%)`).join(', ')} (n ${cl.n} attacchi).`, cl.n, `Punto a punto: ${cl.list[0].name} ${cl.list[0].p}%`);
+    if (cl.list.length) add('clutch', 'Attacco', `Punto a punto (da 20 in su con distacco fino a 3; da 10 al tie-break): ${cl.list.map(x => `${x.name} ${x.p}% (nel resto ${shareRest(x.num)}%)`).join(', ')} (n ${cl.n} attacchi).`, cl.n, `Punto a punto: ${cl.list[0].name} ${cl.list[0].p}%`,
+      { lead: `A chi si affida punto a punto (da 20, distacco fino a 3 · ${cl.n} attacchi)`, cols: ['Attaccante', 'Punto a punto', 'Nel resto'], rows: cl.list.map(x => ({ c: [x.name, x.p + '%', shareRest(x.num) + '%'], m: x.p - shareRest(x.num) >= 8 ? 'hi' : '' })) });
     const rec = Object.entries(A.rec || {}).filter(([, v]) => v.n >= 8).map(([num, v]) => ({ num, n: v.n, pos: pc(v.pos || 0, v.n) })).sort((x, y) => x.pos - y.pos);
     if (rec.length) {
       const tot = rec.reduce((x, y) => x + y.n, 0);
-      add('rec', 'Ricezione', `Ricezione positiva (# +): ${rec.map(x => `${nm(sh, x.num)} ${x.pos}% (n ${x.n})`).join(', ')}. Il più debole è ${nm(sh, rec[0].num)}.`, tot, `Battere su ${nm(sh, rec[0].num)}: positiva solo ${rec[0].pos}%`);
+      add('rec', 'Ricezione', `Ricezione positiva (# +): ${rec.map(x => `${nm(sh, x.num)} ${x.pos}% (n ${x.n})`).join(', ')}. Il più debole è ${nm(sh, rec[0].num)}.`, tot, `Battere su ${nm(sh, rec[0].num)}: positiva solo ${rec[0].pos}%`,
+        { lead: `Il più debole in ricezione: ${nm(sh, rec[0].num)}`, cols: ['Ricevitore', 'Positiva # +', 'Ricezioni'], rows: rec.map((x, i) => ({ c: [nm(sh, x.num), x.pos + '%', x.n], m: i === 0 ? 'lo' : '' })) });
     }
     const so = SHEET.ROTS.filter(P => A.so?.[P]?.n).map(P => ({ P, n: A.so[P].n, p: pc(A.so[P].won || 0, A.so[P].n) }));
     if (so.length) {
       const weak = [...so].sort((x, y) => x.p - y.p)[0];
-      add('so', 'Ricezione', `Cambio palla per rotazione: ${so.map(x => `${x.P} ${x.p}%`).join(' · ')}. La più debole è ${weak.P} (${weak.p}%, n ${weak.n}): è la rotazione su cui spingere in battuta.`, weak.n, `In ${weak.P} fanno cambio palla solo nel ${weak.p}%: spingere in battuta`);
+      add('so', 'Ricezione', `Cambio palla per rotazione: ${so.map(x => `${x.P} ${x.p}%`).join(' · ')}. La più debole è ${weak.P} (${weak.p}%, n ${weak.n}): è la rotazione su cui spingere in battuta.`, weak.n, `In ${weak.P} fanno cambio palla solo nel ${weak.p}%: spingere in battuta`,
+        { lead: `Spingere in battuta in ${weak.P}: la rotazione dove fanno meno cambio palla`, cols: ['', ...so.map(x => x.P)], rows: [{ c: ['Cambio palla', ...so.map(x => ({ v: x.p + '%', m: x === weak ? 'lo' : '' }))] }, { c: ['Scambi', ...so.map(x => x.n)], m: 'tot' }] });
     }
     const sa = A.srvAfterErr, sb = A.srvBase;
-    if (sa) add('srv_err', 'Servizio', `Dopo un proprio errore il battitore cambia tipo di battuta nel ${pc(sa.typeChange, sa.n)}% dei casi e sbaglia di nuovo nel ${pc(sa.errAgain, sa.n)}% (n ${sa.n}); errore medio ${pc(sb.err, sb.n)}%.`, sa.n);
+    if (sa) add('srv_err', 'Servizio', `Dopo un proprio errore il battitore cambia tipo di battuta nel ${pc(sa.typeChange, sa.n)}% dei casi e sbaglia di nuovo nel ${pc(sa.errAgain, sa.n)}% (n ${sa.n}); errore medio ${pc(sb.err, sb.n)}%.`, sa.n, null,
+      { lead: `Dopo un proprio errore in battuta (${sa.n} casi)`, cols: ['', '%'], rows: [['Cambia tipo di battuta', pc(sa.typeChange, sa.n) + '%'], { c: ['Sbaglia di nuovo', pc(sa.errAgain, sa.n) + '%'], m: pc(sa.errAgain, sa.n) > pc(sb.err, sb.n) + 5 ? 'hi' : '' }, { c: ['Errore medio', pc(sb.err, sb.n) + '%'], m: 'tot' }] });
     for (const [num, st] of Object.entries(sh.stats?.bySetter || {})) {
       const en = st.entry;
       if (!en || en.n < 2 || en.sets < 4) continue;
@@ -3677,7 +3728,8 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const topC = Object.entries(en.combo || {}).sort((x, y) => y[1] - x[1])[0];
       const c = pc(en.tgt?.C || 0, t.n);
       add('entry_' + num, 'Palleggio', `${nm(sh, num)} quando entra a set in corso (${en.n} volte), nelle prime 3 alzate: ${t.t}${topC ? ` · chiamata più usata ${topC[0]}` : ''} (n ${t.n}).`, Math.max(6, en.sets),
-        c >= 40 ? `${nm(sh, num)} appena entrato: primo tempo ${c}%` : `${nm(sh, num)} appena entrato: ${t.t}`);
+        c >= 40 ? `${nm(sh, num)} appena entrato: primo tempo ${c}%` : `${nm(sh, num)} appena entrato: ${t.t}`,
+        { lead: `${nm(sh, num)} entra a set in corso (${en.n} volte): prime 3 alzate`, cols: ['', ...DIST_COLS, 'Palloni'], rows: [distRow('Appena entrato', en.tgt, 'hi')], foot: topC ? `Chiamata più usata: ${topC[0]}` : '' });
     }
     // the opponent against the whole group (league table saved in Campionato)
     const L = state.lgCfg, lk = teamKeyOf(sh.meta.oppFull || sh.meta.opp), lr = L?.table?.find(x => x.key === lk);
@@ -3687,8 +3739,12 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const devs = [['Cambio palla', 'cp', -1, 'r'], ['Break point', 'bp', -1, 'r'], ['Attacco', 'eff', 1], ['Attacco su ricezione # +', 'effG', 1], ['Contrattacco', 'effT', 1], ['Errori in battuta', 'srvErr', -1]]
         .filter(([, k, , r]) => lr[k] != null && A0[k] != null && !(old && r)).map(([l, k, d, r]) => ({ l, k, r, v: lr[k], a: A0[k], d: r ? 100 * (lr[k] - A0[k]) * d / A0[k] / 2.5 : (lr[k] - A0[k]) * d })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
       const t = devs[0];
+      const lgRows = [['Cambio palla', 'cp', 'rice/punto', -1], ['Break point', 'bp', 'batt./punto', -1], ['Attacco', 'eff', '%', 1], ['su ricezione # +', 'effG', '%', 1], ['su ricezione ! −', 'effB', '%', 1], ['Contrattacco', 'effT', '%', 1], ['Errori in battuta', 'srvErr', '%', -1], ['Ace', 'ace', '%', 1], ['Muri per set', 'blk', '', 1]]
+        .filter(([, k, u]) => !(old && u.includes('punto'))).map(([l, k, u, d]) => { const v = lr[k], a = A0[k]; if (v == null) return null; const dd = a == null ? 0 : u.includes('punto') ? 100 * (v - a) * d / a : (v - a) * d; const thr = k === 'blk' ? 0.4 : u.includes('punto') ? 10 : 4;
+          const f = x => x == null ? '—' : u.includes('punto') ? String(x).replace('.', ',') : k === 'blk' ? String(x).replace('.', ',') : x + '%'; return { c: [l, f(v), f(a)], m: dd >= thr ? 'hi' : dd <= -thr ? 'lo' : '' }; }).filter(Boolean);
       add('lg', 'Campionato', `Nel girone (${lr.m} partite): ${old ? 'cambio palla e break point: ricarica la cartella del campionato' : `cambio palla ${rt(lr.cp, A0.cp, 'ricezioni')}, break point ${rt(lr.bp, A0.bp, 'battute')}`}, attacco ${cmp(lr.eff, A0.eff)} di efficienza; su ricezione # + ${cmp(lr.effG, A0.effG)}, su ricezione ! − ${cmp(lr.effB, A0.effB)}, contrattacco ${cmp(lr.effT, A0.effT)}; errori in battuta ${cmp(lr.srvErr, A0.srvErr)}, ace ${cmp(lr.ace, A0.ace)}; muri per set ${lr.blk} (girone ${A0.blk}).`,
-        Math.max(15, lr.m * 20), t ? (t.r ? `${t.l}: ${String(t.v).replace('.', ',')} ${t.k === 'cp' ? 'ricezioni' : 'battute'} per punto contro ${String(t.a).replace('.', ',')} del girone` : `${t.l} ${t.v}% contro ${t.a}% della media del girone`) : '');
+        Math.max(15, lr.m * 20), t ? (t.r ? `${t.l}: ${String(t.v).replace('.', ',')} ${t.k === 'cp' ? 'ricezioni' : 'battute'} per punto contro ${String(t.a).replace('.', ',')} del girone` : `${t.l} ${t.v}% contro ${t.a}% della media del girone`) : '',
+        { lead: `Loro contro la media del girone (${lr.m} partite)`, cols: ['', 'Loro', 'Girone'], rows: lgRows, foot: 'Verde = meglio della media, rosso = peggio. Cambio palla e break point: ricezioni e battute per punto (più basso è meglio).' });
     }
     if (A.dump?.n >= 3) add('dump', 'Palleggio', `Pallonetto dell’alzatore: ${A.dump.n} volte, soprattutto in ${Object.entries(A.dump.byP).sort((x, y) => y[1] - x[1])[0]?.[0] || '—'}.`, A.dump.n);
     qInsights(sh, add);
@@ -3698,12 +3754,12 @@ if (typeof module !== 'undefined') module.exports = SHEET;
   /* ---------- standard questions (as VolleyDeep's "punti deboli"), answered from the opponent's matches
      and compared with the whole girone (Campionato). Red = at least 10 points worse for them than the girone. ---------- */
   const QUESTIONS = [
-    ['Chi riceve peggio e dove battere?', /^(rec|so|q_rec)$/],
-    ['Come distribuisce il loro palleggiatore?', /^(rec_good|rec_bad|rec_z1|rep|entry_|dump)/],
+    ['Chi riceve peggio e dove battere?', /^(rec|so|q_rec|q_tgt)$/],
+    ['Come distribuisce il loro palleggiatore?', /^(rec_good|rec_bad|rec_z1|rep|entry_|dump|q_tgt_d)/],
     ['Dove attaccano e con che efficienza?', /^(first$|later$|own_|q_att$)/],
     ['Dove possiamo murarli?', /^q_blk/],
     ['Dove soffre il loro muro?', /^q_their/],
-    ['Cosa cambia dopo un time-out e dal 20 in poi?', /^(clutch|q_to)$/],
+    ['Cosa cambia dopo un time-out e dal 20 in poi?', /^(clutch|q_to|q_tgt_l)$/],
     ['Come battono?', /^(srv_err|q_srv)$/],
     ['Come stanno nel girone?', /^lg$/]];
   const qOf = id => QUESTIONS.findIndex(([, re]) => re.test(id));
@@ -3715,13 +3771,68 @@ if (typeof module !== 'undefined') module.exports = SHEET;
   // sheets computed before v68 have no team stats: rebuild them from the files of this session when they are the same
   // matches (loaded now, or the opponent's matches in the Campionato folder)
   function ensureTs(sh) {
-    if (!sh.stats || sh.stats.ts?.soRot) return; // before v72 also no side-out / break point by rotation
+    if (!sh.stats || sh.stats.ts?.tgt) return; // before v75 no serve targets (before v72 no side-out by rotation)
     const labels = new Set((sh.stats.files || []).map(f => f.label));
     let src = state.files.filter(f => f.side && labels.has(f.name)).map(f => ({ p: f.p, side: f.side }));
     if (src.length !== labels.size) src = lgFilesFor(sh).filter(({ f }) => labels.has(f.name)).map(({ f, side }) => ({ p: f.p, side }));
     if (!src.length || src.length !== labels.size) return; // the old numbers stay until the scouts are reloaded
     sh.stats.ts = tsMerge(src.map(x => DVW.teamStats(x.p, x.side)));
+    Object.assign(sh.stats, tgtSplit(src.map(x => ({ ...x, d: normDate(x.p.date) }))));
     touch(false);
+  }
+  function tgtSplit(list) {
+    if (list.length < 3) return { tgtR: null, tgtO: null };
+    const d = [...new Set(list.map(x => x.d))].sort().reverse().slice(0, 2);
+    const m = l => tsMerge(l.map(x => DVW.teamStats(x.p, x.side))).tgt || {};
+    return { tgtR: m(list.filter(x => d.includes(x.d))), tgtO: m(list.filter(x => !d.includes(x.d))) };
+  }
+  /* where to serve, rotation by rotation of theirs (they receive): for each reception zone the receiver who is there,
+     their side-out when the serve goes there, and who attacks first after that pass. A pass without zone in the scout
+     goes to the zone where that receiver usually stands in that rotation (from the scouts with zones). */
+  const TGT_Z = ['Z5', 'Z6', 'Z1'];
+  function tgtZones(tg, P) {
+    const m = tg?.[P] || {}, zOf = {}, out = {};
+    for (const [k, o] of Object.entries(m)) { const [n, z] = k.split('|'); if (z !== '?' && z !== 'corta') { const c = zOf[n] || (zOf[n] = {}); c[z] = (c[z] || 0) + o.n; } }
+    const modal = n => Object.entries(zOf[n] || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+    for (const [k, o] of Object.entries(m)) {
+      let [n, z] = k.split('|'); if (z === '?') z = modal(n); if (!z || z === 'corta') continue;
+      const c = out[z] || (out[z] = { n: 0, won: 0, att: {}, nl: 0, wl: 0, attL: {}, rec: {} });
+      c.n += o.n; c.won += o.won; c.rec[n] = (c.rec[n] || 0) + o.n; c.nl += o.nl || 0; c.wl += o.wl || 0;
+      for (const [a, v] of Object.entries(o.att || {})) c.att[a] = (c.att[a] || 0) + v;
+      for (const [a, v] of Object.entries(o.attL || {})) c.attL[a] = (c.attL[a] || 0) + v;
+    }
+    for (const c of Object.values(out)) { c.who = Object.entries(c.rec).sort((a, b) => b[1] - a[1])[0]?.[0]; }
+    return out;
+  }
+  const topAtt = (att, min) => { const t = Object.values(att || {}).reduce((a, b) => a + b, 0), e = Object.entries(att || {}).sort((a, b) => b[1] - a[1])[0]; return e && t >= min ? { num: e[0], p: pc(e[1], t), n: t } : null; };
+  // per rotation: the zone to serve (lowest side-out, 8+ serves, at least 6 points under the others) and the strong
+  // prevalences of the first attack after a pass from a zone (60%+ on 10+ balls); from 20 on the same with fewer balls;
+  // the last 2 matches against the ones before: confirmed / changed / few data
+  function tgtPlan(sh) {
+    const T = sh.stats?.ts; if (!T?.tgt) return null;
+    const res = {};
+    for (const P of SHEET.ROTS) {
+      const Z = tgtZones(T.tgt, P), all = Object.values(Z).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 });
+      if (all.n < 12) continue;
+      const cp = c => c.n ? Math.round(100 * c.won / c.n) : null, avg = cp(all);
+      const zs = TGT_Z.filter(z => Z[z]).map(z => { const c = Z[z], other = { n: all.n - c.n, won: all.won - c.won };
+        return { z, n: c.n, cp: cp(c), other: cp(other), who: c.who, prev: topAtt(c.att, 10), late: c.nl >= 6 ? { n: c.nl, cp: Math.round(100 * c.wl / c.nl), prev: topAtt(c.attL, 6) } : null }; });
+      const best = zs.filter(x => x.n >= 8 && x.other != null && x.cp <= x.other - 6).sort((a, b) => (a.cp - a.other) - (b.cp - b.other))[0] || null;
+      const conf = (x, kind) => {
+        if (!x || !sh.stats.tgtR) return null;
+        const r = tgtZones(sh.stats.tgtR, P)[x.z], o = tgtZones(sh.stats.tgtO, P), oz = o[x.z];
+        if (!r || r.n < 4 || !oz || oz.n < 4) return 'pochi dati';
+        if (kind === 'cp') { const oAll = Object.values(o).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 }); const rAll = tgtZones(sh.stats.tgtR, P);
+          const rOther = Object.entries(rAll).filter(([z]) => z !== x.z).reduce((a, [, c]) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 });
+          if (rOther.n < 4) return 'pochi dati';
+          return cp(r) < cp(rOther) ? 'confermato' : 'non confermato'; }
+        const t = topAtt(r.att, 4); return !t ? 'pochi dati' : t.num === x.prev.num ? 'confermato' : 'cambiato';
+      };
+      const prevs = zs.filter(x => x.prev && x.prev.p >= 60).map(x => ({ ...x, conf: conf(x, 'att') }));
+      const lates = zs.filter(x => x.late && ((x.late.prev && x.late.prev.p >= 60) || (x.late.n >= 8 && Math.abs(x.late.cp - x.cp) >= 15)));
+      res[P] = { avg, n: all.n, zs, best: best ? { ...best, conf: conf(best, 'cp') } : null, prevs, lates };
+    }
+    return res;
   }
   function qInsights(sh, add) {
     ensureTs(sh);
@@ -3738,14 +3849,40 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     cells.sort((x, y) => x.d - y.d || x.v - y.v);
     const weak = cells.filter(c => B ? c.d <= -10 : true).slice(0, 3);
     if (weak.length) add('q_rec', 'Ricezione', `Efficienza di ricezione (# + meno errori, sulle ricezioni) per tipo di battuta e zona: ${weak.map(c => `${nm(sh, c.num)} su ${recLbl(...c.k.split('|'))} ${c.v}% su ${c.n} palloni${gir(c.v, c.b)}`).join('; ')}.`,
-      weak.reduce((t, c) => t + c.n, 0), `Battere ${recLbl(...weak[0].k.split('|'))} su ${nm(sh, weak[0].num)}: ricezione ${weak[0].v}%${weak[0].b != null ? ` (girone ${weak[0].b}%)` : ''}`);
+      weak.reduce((t, c) => t + c.n, 0), `Battere ${recLbl(...weak[0].k.split('|'))} su ${nm(sh, weak[0].num)}: ricezione ${weak[0].v}%${weak[0].b != null ? ` (girone ${weak[0].b}%)` : ''}`,
+      { lead: `Dove riceve peggio: ${nm(sh, weak[0].num)}, ${recLbl(...weak[0].k.split('|'))}`, cols: ['Ricevitore', 'Battuta', 'Efficienza', 'Palloni', ...(B ? ['Girone'] : [])],
+        rows: weak.map((c, i) => ({ c: [nm(sh, c.num), recLbl(...c.k.split('|')), { v: c.v + '%', m: 'lo' }, c.n, ...(B ? [c.b != null ? c.b + '%' : '—'] : [])] })), foot: 'Efficienza = (# + meno errori) / ricezioni. Tabella completa qui sopra.' });
+    // 1b. where to serve by their rotation: side-out by target zone and receiver, with the strong prevalences
+    const TP = tgtPlan(sh);
+    if (TP && Object.keys(TP).length) {
+      const ORD = ['P1', 'P6', 'P5', 'P4', 'P3', 'P2'].filter(P => TP[P]);
+      const nmS = n => n ? nm(sh, n) : '—';
+      const cellZ = (P, z) => { const x = TP[P].zs.find(y => y.z === z); if (!x) return '—'; return { v: `${x.cp}% · ${nmS(x.who).replace(/ \(\d+\)$/, '')} (${x.n})`, m: TP[P].best?.z === z ? 'lo' : '' }; };
+      const rows = ORD.map(P => ({ c: [P, TP[P].avg + '%', ...TGT_Z.map(z => cellZ(P, z)), TP[P].best ? `${TP[P].best.z} · ${TP[P].best.conf}` : '—'] }));
+      const nBest = ORD.filter(P => TP[P].best).length;
+      const prev = ORD.flatMap(P => TP[P].prevs.map(x => ({ c: [P, `${x.z} · ${nmS(x.who)}`, `${nmS(x.prev.num)} ${x.prev.p}%`, x.prev.n, x.conf || '—'] })));
+      const late = ORD.flatMap(P => TP[P].lates.map(x => ({ c: [P, `${x.z} · ${nmS(x.who)}`, `${x.late.cp}% (${x.late.n})`, x.late.prev && x.late.prev.p >= 60 ? `${nmS(x.late.prev.num)} ${x.late.prev.p}%` : '—'] })));
+      const first = ORD.find(P => TP[P].best);
+      add('q_tgt', 'Battuta', `Dove battere per rotazione (loro cambio palla per zona di ricezione): ${ORD.map(P => `${P} ${TP[P].best ? `${TP[P].best.z} su ${nmS(TP[P].best.who)} ${TP[P].best.cp}% contro ${TP[P].best.other}%` : '—'}`).join('; ')}.`,
+        ORD.reduce((t, P) => t + TP[P].n, 0), first ? `In ${first}: battere ${TP[first].best.z} su ${nmS(TP[first].best.who)} (cambio palla ${TP[first].best.cp}% contro ${TP[first].best.other}%)` : 'Battuta: nessuna zona nettamente migliore',
+        { lead: nBest ? `Dove battere: in rosso la zona dove fanno meno cambio palla (${nBest} rotazioni su ${ORD.length})` : 'Cambio palla per zona di battuta: nessuna zona nettamente migliore', cols: ['Loro', 'CP', 'Z5', 'Z6', 'Z1', 'Battere'], rows,
+          foot: 'CP = scambi vinti da loro in ricezione. In ogni casella: cambio palla quando battiamo lì · chi riceve di solito (battute). Zona consigliata se ha almeno 8 battute e 6 punti meno delle altre; confermato = anche nelle ultime 2 partite. Ricezioni senza zona nello scout: assegnate alla zona dove quel giocatore riceve di solito in quella rotazione.' });
+      if (prev.length) add('q_tgt_d', 'Palleggio', `Prevalenze di distribuzione dopo la ricezione: ${prev.map(r => r.c.slice(0, 3).join(' ')).join('; ')}.`, prev.reduce((t, r) => t + r.c[3], 0),
+        `Dopo ricezione ${prev[0].c[1]} in ${prev[0].c[0]}: ${prev[0].c[2]}`,
+        { lead: 'Dopo la ricezione da una zona va quasi sempre allo stesso attaccante', cols: ['Loro', 'Ricezione', 'Primo attacco', 'Palloni', 'Ultime 2'], rows: prev, foot: 'Solo prevalenze di almeno 60% con almeno 10 palloni, su tutte le loro partite (anche scout non corretti).' });
+      if (late.length) add('q_tgt_l', 'Finale', `Dal 20 in poi, per zona di battuta: ${late.map(r => r.c.join(' ')).join('; ')}.`, late.length * 6, `Dal 20, in ${late[0].c[0]} battuta ${late[0].c[1]}: loro cambio palla ${late[0].c[2]}${late[0].c[3] !== '—' ? `, poi attacca ${late[0].c[3]}` : ''}`,
+        { lead: 'Dal 20 in poi: dove battere e a chi va la palla', cols: ['Loro', 'Ricezione', 'Cambio palla', 'Primo attacco'], rows: late, foot: 'Solo dove i numeri bastano (almeno 6 battute); campioni piccoli.' });
+    }
     // 3. attack by situation: share and efficiency against the girone
     const tot = T.att?.all?.n || 0;
     const sits = Object.entries(T.attSit || {}).filter(([, o]) => o.n >= 10).map(([k, o]) => ({ k, n: o.n, sh: pc(o.n, tot), v: effA(o), b: effA(B?.attSit?.[k]) })).sort((x, y) => y.n - x.n);
     if (sits.length) {
       const worst = sits.filter(x => x.b != null).sort((x, y) => (x.v - x.b) - (y.v - y.b))[0];
       add('q_att', 'Attacco', `Attacchi per situazione (quota sul totale, efficienza${B ? ', girone sulla stessa situazione' : ''}): ${sits.map(x => `${DVW.SIT_LABEL[x.k] || x.k} ${x.sh}% · eff ${x.v}%${gir(x.v, x.b)}`).join('; ')}. In totale efficienza ${effA(T.att.all)}%${gir(0, effA(B?.att?.all))} su ${tot} attacchi.`, tot,
-        worst ? `${DVW.SIT_LABEL[worst.k] || worst.k}: efficienza ${worst.v}% (girone ${worst.b}%)` : '');
+        worst ? `${DVW.SIT_LABEL[worst.k] || worst.k}: efficienza ${worst.v}% (girone ${worst.b}%)` : '',
+        { lead: `Attacchi per situazione (${tot} attacchi, efficienza totale ${effA(T.att.all)}%${B ? ` · girone ${effA(B.att?.all)}%` : ''})`, cols: ['Situazione', 'Quota', 'Efficienza', ...(B ? ['Girone'] : [])],
+          rows: sits.map(x => { const d = x.b != null ? x.v - x.b : 0; return { c: [DVW.SIT_LABEL[x.k] || x.k, x.sh + '%', { v: x.v + '%', m: d >= 10 ? 'hi' : d <= -10 ? 'lo' : '' }, ...(B ? [x.b != null ? x.b + '%' : '—'] : [])] }; }),
+          foot: B ? 'Verde/rosso: efficienza di almeno 10 punti sopra/sotto il girone nella stessa situazione.' : '' });
     }
     // 4. where we can block them: how often they get blocked, overall and by situation
     const bl = o => o?.n ? Math.round(100 * (o.b || 0) / o.n) : null;
@@ -3753,7 +3890,9 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const bs = Object.entries(T.attSit || {}).filter(([, o]) => o.n >= 8).map(([k, o]) => ({ k, n: o.n, v: bl(o), b: bl(B?.attSit?.[k]) })).sort((x, y) => (y.v - (y.b ?? y.v)) - (x.v - (x.b ?? x.v)) || y.v - x.v);
       const top = bs.slice(0, 3);
       add('q_blk', 'Muro', `Murati sul ${bl(T.att.all)}% degli attacchi${gir(0, bl(B?.att?.all))}. Per situazione, dove vengono murati di più rispetto al girone: ${top.map(x => `${DVW.SIT_LABEL[x.k] || x.k} ${x.v}% su ${x.n}${gir(x.v, x.b)}`).join('; ')}.`, tot,
-        top[0] ? `${DVW.SIT_LABEL[top[0].k] || top[0].k}: murati ${top[0].v}%${top[0].b != null ? ` (girone ${top[0].b}%)` : ''}` : `Murati sul ${bl(T.att.all)}%`);
+        top[0] ? `${DVW.SIT_LABEL[top[0].k] || top[0].k}: murati ${top[0].v}%${top[0].b != null ? ` (girone ${top[0].b}%)` : ''}` : `Murati sul ${bl(T.att.all)}%`,
+        { lead: `Murati sul ${bl(T.att.all)}% degli attacchi${B ? ` (girone ${bl(B.att?.all)}%)` : ''}`, cols: ['Situazione', 'Murati', 'Attacchi', ...(B ? ['Girone'] : [])],
+          rows: top.map(x => ({ c: [DVW.SIT_LABEL[x.k] || x.k, { v: x.v + '%', m: x.b != null && x.v - x.b >= 4 ? 'hi' : '' }, x.n, ...(B ? [x.b != null ? x.b + '%' : '—'] : [])] })), foot: 'Le situazioni dove vengono murati di più rispetto al girone.' });
     }
     // 5. their block (and defence): efficiency of the attacks against them, by their rotation and by zone
     const ag = T.against || {};
@@ -3762,7 +3901,10 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const byZ = ['4', '3', '2', 'BR'].filter(z => (ag.byZ?.[z]?.n || 0) >= 8).map(z => ({ z, n: ag.byZ[z].n, v: effA(ag.byZ[z]), b: effA(B?.against?.byZ?.[z]) }));
       const front = byP[0] ? frontRow(sh, byP[0].P) : [];
       add('q_their', 'Muro', `Contro di loro si attacca con efficienza ${effA(ag.all)}%${gir(0, effA(B?.against?.all))}, muro punto ${bl(ag.all)}%${gir(0, bl(B?.against?.all))}. Per rotazione: ${byP.map(x => `${x.P} ${x.v}%`).join(' · ')}${byP[0] ? `; la più debole è ${byP[0].P} (${byP[0].v}% su ${byP[0].n}${front.length ? `, davanti ${front.map(n => nm(sh, n)).join(', ')}` : ''})` : ''}. Per zona d’attacco: ${byZ.map(x => `${x.z === 'BR' ? 'seconda linea' : 'da ' + x.z} ${x.v}%${gir(x.v, x.b)}`).join(' · ')}.`, ag.all.n,
-        byP[0] ? `Il loro muro soffre di più in ${byP[0].P}: contro di loro ${byP[0].v}% di efficienza (in media ${effA(ag.all)}%)` : '');
+        byP[0] ? `Il loro muro soffre di più in ${byP[0].P}: contro di loro ${byP[0].v}% di efficienza (in media ${effA(ag.all)}%)` : '',
+        { lead: byP[0] ? `Il loro muro soffre di più in ${byP[0].P}${front.length ? ` (davanti ${front.map(n => nm(sh, n)).join(', ')})` : ''}` : 'Attacchi contro di loro',
+          cols: ['', ...byP.map(x => x.P)], rows: [{ c: ['Eff. contro', ...byP.map((x, i) => ({ v: x.v + '%', m: i === 0 ? 'hi' : '' }))] }, { c: ['Muro punto', ...byP.map(x => x.blk + '%')] }, { c: ['Attacchi', ...byP.map(x => x.n)], m: 'tot' }],
+          foot: `In totale contro di loro ${effA(ag.all)}%${B ? ` (girone ${effA(B.against?.all)}%)` : ''}, muro punto ${bl(ag.all)}%. Per zona: ${byZ.map(x => `${x.z === 'BR' ? '2ª linea' : 'da ' + x.z} ${x.v}%`).join(' · ')}.` });
     }
     // 6. after a time-out (rally right after one, files with the time-outs coded) and from 20 on (10 in the tie-break)
     const ph = T.phase, wp = o => o?.n ? pc(o.won || 0, o.n) : null;
@@ -3775,12 +3917,20 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const d = [['so', 'cambio palla'], ['bp', 'break point']].flatMap(([k, l]) => [['dopo un time-out', l, ph[k].to, ph[k].toBase], ['dal 20 in poi', l, ph[k].late, ph[k].base]])
         .filter(x => (x[2]?.n || 0) >= 8).map(x => ({ t: x[0], l: x[1], v: wp(x[2]), d: wp(x[2]) - wp(x[3]) })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
       add('q_to', 'Finale', `${part('so', 'Cambio palla')}. ${part('bp', 'Break point')}. Scambi vinti in percentuale (non punti per ricezione): i campioni sono piccoli.`,
-        (ph.so.late?.n || 0) + (ph.bp.late?.n || 0), d ? `${d.t[0].toUpperCase() + d.t.slice(1)} il loro ${d.l} ${d.d > 0 ? 'sale' : 'scende'} al ${d.v}% (${sgn(d.d)})` : '');
+        (ph.so.late?.n || 0) + (ph.bp.late?.n || 0), d ? `${d.t[0].toUpperCase() + d.t.slice(1)} il loro ${d.l} ${d.d > 0 ? 'sale' : 'scende'} al ${d.v}% (${sgn(d.d)})` : '',
+        { lead: d ? `${d.t[0].toUpperCase() + d.t.slice(1)} il loro ${d.l} ${d.d > 0 ? 'sale' : 'scende'} al ${d.v}%` : 'Time-out e finale', cols: ['Scambi vinti', 'In generale', 'Dopo time-out', 'Dal 20'],
+          rows: [['so', 'Cambio palla'], ['bp', 'Break point']].map(([k, l]) => { const o = ph[k]; const cell = (x, ref) => x?.n ? { v: `${wp(x)}% (${x.n})`, m: x.n >= 8 && wp(x) - wp(ref) >= 8 ? 'hi' : x.n >= 8 && wp(x) - wp(ref) <= -8 ? 'lo' : '' } : '—';
+            return { c: [l, wp(o.base) != null ? wp(o.base) + '%' : '—', cell(o.to, o.toBase), cell(o.late, o.base)] }; }),
+          foot: 'Tra parentesi gli scambi: campioni piccoli. Verde/rosso: almeno 8 punti sopra/sotto il loro generale.' });
     }
     // 7. servers
     const sv = Object.entries(T.srvP || {}).filter(([, o]) => o.n >= 10).map(([num, o]) => ({ num, ...o })).sort((a, b) => b.n - a.n);
     if (sv.length) add('q_srv', 'Servizio', `Battitori (battute, ace, errori, quota spin, valutazione media 0-100 sulle battute in campo): ${sv.map(o => `${nm(sh, o.num)} ${o.n}, ace ${pc(o.ace, o.n)}%, errori ${pc(o.err, o.n)}%, spin ${pc(o.spin, o.n)}%, val. ${o.inn ? Math.round(100 * o.w / o.inn) : '—'}`).join('; ')}.${B?.srv?.n ? ` Girone: ace ${pc(B.srv.ace, B.srv.n)}%, errori ${pc(B.srv.err, B.srv.n)}%.` : ''}`,
-      sv.reduce((t, o) => t + o.n, 0), (() => { const top = [...sv].sort((a, b) => (b.inn ? b.w / b.inn : 0) - (a.inn ? a.w / a.inn : 0))[0]; return `Battuta più pericolosa: ${nm(sh, top.num)} (ace ${pc(top.ace, top.n)}%)`; })());
+      sv.reduce((t, o) => t + o.n, 0), (() => { const top = [...sv].sort((a, b) => (b.inn ? b.w / b.inn : 0) - (a.inn ? a.w / a.inn : 0))[0]; return `Battuta più pericolosa: ${nm(sh, top.num)} (ace ${pc(top.ace, top.n)}%)`; })(),
+      (() => { const val = o => o.inn ? Math.round(100 * o.w / o.inn) : null, best = Math.max(...sv.map(o => val(o) ?? 0));
+        return { lead: `Battitori (${sv.length})`, cols: ['Battitore', 'Battute', 'Ace', 'Errori', 'Spin', 'Val.'],
+          rows: sv.map(o => ({ c: [nm(sh, o.num), o.n, pc(o.ace, o.n) + '%', pc(o.err, o.n) + '%', pc(o.spin, o.n) + '%', { v: val(o) ?? '—', m: val(o) === best ? 'hi' : '' }] })),
+          foot: `Valutazione 0-100 sulle battute in campo.${B?.srv?.n ? ` Girone: ace ${pc(B.srv.ace, B.srv.n)}%, errori ${pc(B.srv.err, B.srv.n)}%.` : ''}` }; })());
   }
   // who is in the front row of the opponent in a rotation: their most frequent starting six of the main setter, rotated
   function frontRow(sh, P) {
@@ -3808,7 +3958,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     if (!sh.stats) { el.innerHTML = '<p class="hint">Le analisi compaiono dopo aver caricato uno scout.</p>'; return; }
     const list = insights(sh);
     if (!list.length) { el.innerHTML = '<p class="hint">Campione troppo piccolo per le analisi (servono almeno 6 casi).</p>'; return; }
-    const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small><p>${esc(x.text)}</p>
+    const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small>${x.tab ? insTab(x.tab) : `<p>${esc(x.text)}</p>`}
         <div class="insBtns"><button class="btn small ghost" type="button" data-ins="${x.id}|key">Usa come chiave</button><button class="btn small ghost" type="button" data-ins="${x.id}|note">Aggiungi alle note</button></div></div>`;
     const tab = state.anaTab || 'q', B = state.lgCfg?.base;
     const tabs = `<div class="anaTabs"><button type="button" data-anatab="q" class="${tab === 'q' ? 'on' : ''}">Domande</button><button type="button" data-anatab="all" class="${tab === 'all' ? 'on' : ''}">Elenco</button></div>`;
@@ -3823,6 +3973,13 @@ if (typeof module !== 'undefined') module.exports = SHEET;
           ${extra}${items.map(card).join('') || (noTs ? '<p class="hint">Questo foglio è stato calcolato prima della v68: le domande nuove (ricezione per zona, muro, time-out, battitori) usano dati che mancano. Premi «Usa le partite del campionato» in Scout, oppure ricarica i file .dvw: note e chiamate restano.</p>' : '<p class="hint">Non ci sono abbastanza dati negli scout caricati (servono almeno 20 attacchi).</p>')}</details>`;
       }).join('');
     if (!el.dataset.qtog) { el.dataset.qtog = '1'; el.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.qBox')) { const set = state.anaOpen || (state.anaOpen = new Set()); if (d.open) set.add(+d.dataset.q); else set.delete(+d.dataset.q); } }, true); }
+  }
+  // an analysis as a small table: lead line, columns, rows ({ c: cells, m: 'hi' | 'lo' | 'tot' }), a cell can be { v, m }
+  function insTab(t) {
+    const cell = (v, i) => { const o = v && typeof v === 'object' ? v : { v }; return `<td class="${o.m || ''}${i ? '' : ' l'}">${esc(o.v ?? '')}</td>`; };
+    return `<p class="insLead">${esc(t.lead || '')}</p>
+      <div class="insWrap"><table class="insTab">${t.cols?.some(Boolean) ? `<thead><tr>${t.cols.map((c, i) => `<th class="${i ? '' : 'l'}">${esc(c)}</th>`).join('')}</tr></thead>` : ''}
+      <tbody>${(t.rows || []).map(r => { const o = Array.isArray(r) ? { c: r } : r; return `<tr class="${o.m || ''}">${o.c.map(cell).join('')}</tr>`; }).join('')}</tbody></table></div>${t.foot ? `<p class="insFoot">${esc(t.foot)}</p>` : ''}`;
   }
   // receivers x serve type x zone: pass efficiency, red when 10 points under the same cell of the girone (8+ balls)
   function recMatrix(sh) {
@@ -3945,7 +4102,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     }
     return dst;
   }
-  const TS_KEYS = ['so', 'bp', 'att', 'srv', 'rec', 'recCell', 'recP', 'attSit', 'against', 'phase', 'srvP', 'attP', 'attRot', 'blkP', 'frontN', 'soRot', 'bpRot'];
+  const TS_KEYS = ['so', 'bp', 'att', 'srv', 'rec', 'recCell', 'recP', 'attSit', 'against', 'phase', 'srvP', 'attP', 'attRot', 'blkP', 'frontN', 'soRot', 'bpRot', 'tgt'];
   function tsMerge(list) {
     const o = { m: list.length, sets: 0, blk: 0 };
     for (const t of list) { o.sets += t.sets || 0; o.blk += t.blk || 0; for (const k of TS_KEYS) deepAdd(o[k] || (o[k] = {}), t[k]); }
@@ -4337,11 +4494,13 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     const best = L[0], sel = L.find(x => x.c === mu.pick) || best;
     const ruleTxt = (ru) => `${muName(sh, ru.x, true)} ${ru.t === 'blk' ? 'a muro su' : ru.t === 'noblk' ? 'NON a muro su' : ru.t === 'rec' ? `riceve in ${ru.z} sulla battuta di` : `NON riceve in ${ru.z} sulla battuta di`} ${muName(sh, ru.y)}`;
     const pct = f => Math.round(100 * f) + '%';
-    el.innerHTML = `<div class="muLayout">
+    const wasOpen = [...el.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k);
+    el.innerHTML = `${muStartTable(sh, R, sel)}
+      ${muMirror(sh, R, sel)}
+      <div class="muLayout">
       <div class="muCol muVis">
       ${muStarts(sh, R, sel)}
-      ${muGridHtml(sh, R, sel)}
-      ${muStepPanel(sh, R, sel)}
+      <details class="muMore" data-k="steps"><summary>Passo per passo (i 12 incroci del set)</summary>${muGridHtml(sh, R, sel)}${muStepPanel(sh, R, sel)}</details>
       </div>
       <div class="muCol muCtl">
       <p class="hint">Le due squadre restano allineate allo stesso modo per tutto il set: gli allineamenti possibili sono 6. Per ognuno conto quanto rispetta le tue richieste, i set vinti stimati e tre indicatori dagli scout (relativi tra i 6 allineamenti, 0-100). Il migliore diventa la partenza in battuta e in ricezione, data la loro partenza probabile.</p>
@@ -4353,7 +4512,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
         <label class="fld"><span>Loro partono in battuta in</span><select id="mu_tsrv">${Popt(mu.theySrv)}</select><small>${esc(startsTxtPlain(sh, true))}</small></label>
         <label class="fld"><span>Loro partono in ricezione in</span><select id="mu_trec">${Popt(mu.theyRec)}</select><small>${esc(startsTxtPlain(sh, false))}</small></label>
       </div>
-      <div class="muRules"><b>Richieste</b>
+      <details class="muRules muMore" data-k="rules"${(mu.rules || []).length ? ' open' : ''}><summary>Affina con richieste${(mu.rules || []).length ? ` (${mu.rules.length})` : ''}</summary>
         ${(mu.rules || []).map((ru, i) => { const ap = L.some(x => x.rules[i].ap), mx = Math.max(...L.map(x => x.rules[i].f));
           const why = !ap ? (ru.t.endsWith('rec') ? 'non batte mai mentre riceviamo noi (non è nei loro sei)' : 'non è mai in prima linea (non è nei loro sei)')
             : mx === 0 ? (ru.t === 'blk' ? 'impossibile con questi ruoli: dopo il cambio di posto non gli sta mai davanti' : 'impossibile con questa linea di ricezione') : `rispettata ${pct(sel.rules[i].f)} delle volte nell’allineamento scelto (al massimo ${pct(mx)})`;
@@ -4363,13 +4522,13 @@ if (typeof module !== 'undefined') module.exports = SHEET;
           <select id="mu_nz" disabled aria-label="Zona di ricezione"><option value="Z5">zona Z5</option><option value="Z6">zona Z6</option><option value="Z1">zona Z1</option></select>
           <button class="btn small ghost" type="button" id="mu_add">Aggiungi</button></div>
         <small class="hint">Muro: nel loro attacco di prima linea dopo il cambio di posto (schiacciatori in 4, centrali in 3, opposto e palleggiatore in 2) chi dei nostri gli sta davanti. Ricezione: linea a 3 (due schiacciatori e libero al posto del centrale in seconda linea), zone da sinistra Z5, Z6, Z1 secondo dove stanno in rotazione: schema standard, non la vostra ricezione reale.</small>
-      </div>
+      </details>
       <div class="lgWrap"><table class="lgTab muTab"><thead><tr><th></th><th>Se battiamo noi<br><small>loro ricevono in ${mu.theyRec}</small></th><th>Se riceviamo<br><small>loro battono in ${mu.theySrv}</small></th><th>Richieste</th><th>Set vinti stimati<br><small>se battiamo · se riceviamo</small></th><th>Battuta<br><small>nostra su loro</small></th><th>Ricezione<br><small>loro battute</small></th><th>Muro</th><th>Indice</th></tr></thead><tbody>
         ${L.map((x, i) => `<tr class="${x === sel ? 'us' : ''}" data-mupick="${x.c}"><td>${i === 0 ? '★' : ''}</td><td><b>${x.srvStart}</b></td><td><b>${x.recStart}</b></td><td>${x.rules.length ? pct(x.rf / x.rules.length) : '—'}</td><td>${x.setSrv != null ? `${pct(x.setSrv)} · ${pct(x.setRec)}` : '—'}</td><td>${x.srvN}</td><td>${x.recN}</td><td>${x.blkN}</td><td><b>${x.ind}</b></td></tr>`).join('')}
       </tbody></table></div>
       <p class="hint">★ = suggerito: prima le richieste, poi i set vinti stimati (sotto i 2 punti di differenza contano come pari), poi l’indice. Set vinti stimati: scambio per scambio, il nostro cambio palla (o break point) in quella rotazione contro il loro break point (o cambio palla) in quella loro, nelle partite del girone, con le rotazioni con pochi scambi avvicinate alla media della squadra. È una stima del modello su campioni piccoli, non una previsione: serve a confrontare le partenze. Tocca una riga per vederla sotto.</p>
-      <details class="muMore"><summary>Tabella rotazione per rotazione</summary>${muDetail(sh, R, sel)}</details>
       <div class="btnRow"><button class="btn small" type="button" id="mu_exp">Piano per lo scout touch (.json)</button><small class="hint">Per ogni loro rotazione: su chi battere, chi attacca e le chiamate di muro del foglio; partenza dall’allineamento scelto (${sel.srvStart} se battiamo, ${sel.recStart} se riceviamo). ${IN_APP ? ' Su questo dispositivo lo scout lo trova già in Rosa e partite → Piano avversario.' : ' In Scout panchina: Rosa e partite → Importa file.'}</small></div>      </div></div>`;
+    for (const k of wasOpen) { const d = el.querySelector(`details[data-k="${k}"]`); if (d) d.open = true; }
     publishPlan(sh);
   }
   // the two starts of an alignment, with both sixes on court (their back row on top, net, ours below)
@@ -4443,23 +4602,69 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     const m = {}; for (const x of X) m[x.P] = (m[x.P] || 0) + 1;
     return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([P, n]) => `${P} ${n} set`).join(' · ') || 'nessun set negli scout';
   }
-  // rotation by rotation of one alignment: who serves on whom, their front row against our blockers, our pass line
-  function muDetail(sh, R, x) {
-    const { mu, D } = R;
-    const nmO = n => muName(sh, n, true), nmT = n => muName(sh, n);
+  // their starts seen in the scouts (sets), per side: P -> sets
+  function startsCount(sh, served) {
+    const m = {}; for (const x of (sh.stats?.starts || []).filter(x => (!sh.setter || x.setter === sh.setter) && x.served === served)) m[x.P] = (m[x.P] || 0) + 1;
+    return m;
+  }
+  // for one start of theirs: the 6 alignments ranked for that start only (requests, then sets won estimated for that
+  // start, under 2 points the index), with the reason in one line
+  function muBestFor(R, P, weServe) {
+    const { mu, L } = R, i = muIdx(P);
+    const our = x => weServe ? muP(x.c + i) : muP(x.c - 1 + i);
+    const A = L.map(x => ({ x, start: our(x), sw: muSetWin(x.P, weServe ? 2 * i : 2 * i + 1) }));
+    const top = Math.max(...A.map(a => a.x.rf)), best = Math.max(...A.filter(a => a.x.rf === top).map(a => a.sw ?? 0));
+    A.forEach(a => { a.near = a.x.rf === top && (a.sw ?? 0) >= best - 0.02; });
+    A.sort((a, b) => b.x.rf - a.x.rf || (b.near - a.near) || (a.near ? b.x.ind - a.x.ind : (b.sw ?? 0) - (a.sw ?? 0)));
+    const [a, b] = A, why = [], IK = [['srvN', 'battuta'], ['recN', 'ricezione'], ['blkN', 'muro']];
+    const strong = x => { const top = IK.filter(([k]) => x.x[k] === 100).map(([, l]) => l), good = IK.filter(([k]) => x.x[k] >= 70 && x.x[k] < 100).map(([, l]) => l);
+      return [top.length ? `la migliore per ${top.join(' e ')}` : '', good.length ? `buona per ${good.join(' e ')}` : ''].filter(Boolean).join(', '); };
+    if ((mu.rules || []).length) why.push(`richieste ${Math.round(100 * a.x.rf / mu.rules.length)}%`);
+    if (a.sw != null && b?.sw != null && !b.near) why.push(`+${Math.round(100 * (a.sw - b.sw))} punti di set vinti sulla seconda (${b.start})`);
+    const sa = strong(a); if (sa) why.push(sa);
+    if (b && b.near && b.x.rf === a.x.rf && a.x.ind - b.x.ind < 3) { const sb = strong(b); why.push(`equivalente: ${b.start}${sb ? ` (${sb})` : ''}`); }
+    return { a, b, why: why.join(' · ') };
+  }
+  // table of starts: for each start of theirs, our best start and why
+  function muStartTable(sh, R, sel) {
+    const { mu } = R, pct = f => f == null ? '—' : Math.round(100 * f) + '%';
+    const block = weServe => {
+      const cnt = startsCount(sh, !weServe), cur = weServe ? mu.theyRec : mu.theySrv;
+      const Ps = Object.keys(cnt).sort((p, q) => cnt[q] - cnt[p]); if (!Ps.includes(cur)) Ps.push(cur);
+      const rows = Ps.map(P => { const r = muBestFor(R, P, weServe), on = P === cur && r.a.x.c === sel.c;
+        return `<tr class="${on ? 'us' : ''}" data-mupick="${r.a.x.c}" data-mup="${P}" data-muk="${weServe ? 'srv' : 'rec'}"><td><b>${P}</b> <small>${cnt[P] ? cnt[P] + ' set' : 'mai'}</small></td><td><b class="muBig">${r.a.start}</b></td><td>${pct(r.a.sw)}</td><td class="l"><small>${esc(r.why)}</small></td></tr>`; }).join('');
+      return `<div class="lgWrap"><table class="lgTab muPart"><thead><tr><th>${weServe ? 'Loro ricevono in' : 'Loro battono in'}</th><th>Noi in</th><th>Set vinti<br><small>stimati</small></th><th class="l">Perché</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    };
+    return `<div class="muPartW"><h4>Partenze</h4><p class="hint">Per ogni loro partenza vista negli scout, la nostra migliore. Prima le richieste, poi i set vinti stimati; sotto i 2 punti di differenza decidono battuta, ricezione e muro (confronto tra le 6 partenze possibili). Tocca una riga per vederla nello specchietto.</p>
+      <div class="muPartG"><div><small class="muK">SE BATTIAMO NOI</small>${block(true)}</div><div><small class="muK">SE RICEVIAMO NOI</small>${block(false)}</div></div></div>`;
+  }
+  // specchietto of one alignment, rotation by rotation of theirs from their receiving start: who blocks whom, where we
+  // serve (tgtPlan), and who of ours stands on their server's preferred zone
+  function muMirror(sh, R, x) {
+    const { mu, D } = R, TP = tgtPlan(sh) || {}, T = sh.stats?.ts || {};
+    const sur = (n, ours) => muName(sh, n, ours);
+    const recAll = [...mu.ours, mu.ourL].map(D.ourRec), mR = mean(recAll);
+    const blk = (s, r) => { const tf = muFront(mu.theirs, s), of = muFront(mu.ours, r), att = D.theirAtt(s);
+      return ['4', '3', '2'].filter(z => tf[z]).map(z => ({ z, y: tf[z], a: att[tf[z]], o: of[MIRROR[z]] })).sort((p, q) => (q.a?.sh || 0) - (p.a?.sh || 0))
+        .map(t => `<div class="mmL${t.a && t.a.sh >= 0.3 ? ' hi' : ''}"><b>${esc(sur(t.o, true))}</b> <small>su</small> ${esc(sur(t.y))}${t.a ? ` <small>${Math.round(100 * t.a.sh)}%</small>` : ''}</div>`).join(''); };
     const rows = [];
-    for (let i = 0; i < 6; i++) {
-      const s = muP(i + muIdx(mu.theyRec)), ps = x.ph.find(p => p.k === 'srv' && p.s === s), pr = x.ph.find(p => p.k === 'rec' && p.s === s);
-      const att = D.theirAtt(s), tf = muFront(mu.theirs, s);
-      const blkTxt = p => { const of = muFront(mu.ours, p.r); return ['4', '3', '2'].filter(z => tf[z]).map(z => { const a = att[tf[z]]; return `${nmT(tf[z])}${a ? ` ${Math.round(100 * a.sh)}%` : ''} ← ${nmO(of[MIRROR[z]])}`; }).join(' · '); };
-      const rv = muRecv(mu.ours, pr.r, mu.ourL), line = ['Z5', 'Z6', 'Z1'].map(z => { const n = Object.keys(rv).find(k => rv[k] === z); const e = D.ourRec(n); return `${z} ${nmO(n)}${e != null ? ` (${e}%)` : ''}`; }).join(' · ');
-      const so = D.theirSo(s), sv = muPos(mu.ours, ps.r)[0], tsv = muPos(mu.theirs, pr.s)[0], v1 = D.ourSrv(sv), v2 = D.theirSrv(tsv);
-      rows.push(`<tr><td><b>${s}</b>${so != null ? `<br><small>CP ${Math.round(so)}%</small>` : ''}</td>
-        <td>noi in <b>${ps.r}</b>: batte ${nmO(sv)}${v1 != null ? ` <small>(val. ${Math.round(v1)})</small>` : ''}<br><small>muro: ${blkTxt(ps)}</small></td>
-        <td>noi in <b>${pr.r}</b>: batte ${nmT(tsv)}${v2 != null ? ` <small>(val. ${Math.round(v2)})</small>` : ''}<br><small>ricezione: ${line}</small><br><small>muro: ${blkTxt(pr)}</small></td></tr>`);
+    for (let k = 0; k < 6; k++) {
+      const s = muP(k + muIdx(mu.theyRec)), ps = x.ph.find(p => p.k === 'srv' && p.s === s), pr = x.ph.find(p => p.k === 'rec' && p.s === s);
+      const so = D.theirSo(s), tp = TP[s];
+      const srv = tp?.best ? `<div class="mmL hi"><b>${tp.best.z}</b> su ${esc(sur(tp.best.who))}</div><small>CP ${tp.best.cp}% contro ${tp.best.other}%${tp.best.conf ? ' · ' + esc(tp.best.conf) : ''}</small>` : `<small>${tp ? `nessuna zona netta (CP ${tp.avg}%)` : 'pochi dati'}</small>`;
+      const y = muPos(mu.theirs, pr.s)[0], z = T.srvP?.[y]?.z || {}, zt = (z.Z1 || 0) + (z.Z6 || 0) + (z.Z5 || 0);
+      let rec = `<div class="mmL">batte ${esc(sur(y))}</div>`;
+      if (zt >= 6) {
+        const [zz, nz] = ['Z5', 'Z6', 'Z1'].map(q => [q, z[q] || 0]).sort((p, q) => q[1] - p[1])[0], sh2 = nz / zt;
+        const rv = muRecv(mu.ours, pr.r, mu.ourL), who = Object.keys(rv).find(q => rv[q] === zz), e = D.ourRec(who), weak = e != null && e <= mR - 8;
+        rec += sh2 >= 0.45 ? `<div class="mmL${weak ? ' lo' : ''}">→ ${zz} ${Math.round(100 * sh2)}%: ${esc(sur(who, true))}${e != null ? ` <small>ric. ${e}%</small>` : ''}</div>` : `<small>zone sparse (max ${zz} ${Math.round(100 * sh2)}%)</small>`;
+      } else rec += '<small>zone: pochi dati</small>';
+      rows.push(`<tr><td><b>${s}</b>${so != null ? `<br><small>CP ${Math.round(so)}%</small>` : ''}</td><td><small>noi ${ps.r}</small></td><td class="l">${srv}</td><td class="l">${blk(s, ps.r)}</td><td class="g"><small>noi ${pr.r}</small></td><td class="l">${rec}</td><td class="l">${blk(s, pr.r)}</td></tr>`);
     }
-    return `<div class="lgWrap"><table class="lgTab muDet"><thead><tr><th>Loro</th><th>Noi in battuta</th><th>Noi in ricezione</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
-      <p class="hint">Muro: loro attaccante (quota dei loro attacchi in quella rotazione) ← nostro giocatore davanti. Ricezione: efficienza nelle nostre partite. Valutazione battuta 0-100 sulle battute in campo.</p>`;
+    return `<div class="muMirW"><h4>Specchietto · noi ${x.srvStart} in battuta, ${x.recStart} in ricezione</h4>
+      <div class="lgWrap"><table class="lgTab muMir"><thead><tr><th rowspan="2">Loro</th><th colspan="3">Battiamo noi</th><th colspan="3" class="g">Riceviamo noi</th></tr>
+      <tr><th></th><th class="l">Dove battere</th><th class="l">A muro</th><th class="g"></th><th class="l">Loro battuta → chi riceve</th><th class="l">A muro</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+      <p class="hint">Righe dalla loro partenza in ricezione (${mu.theyRec}). Dove battere: zona con il loro cambio palla più basso (almeno 6 punti sotto le altre, 8+ battute). A muro: nostro giocatore davanti al loro attaccante dopo il cambio di posto, con la quota dei loro attacchi in quella rotazione (in evidenza dal 30%). Loro battuta: zona preferita del battitore se almeno 45%, e chi dei nostri sta lì (in rosso se riceve 8+ punti sotto la nostra media).</p></div>`;
   }
 
   // plan for the bench scout (scout-panchina): for each of their rotations, where to serve and what to block
@@ -4468,7 +4673,7 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     const { mu, D, L } = R, x = L.find(y => y.c === mu.pick) || L[0], T = sh.stats.ts || {};
     const nmT = n => muName(sh, n);
     const roleT = n => { const i = mu.theirs.indexOf(n); return i >= 0 ? MU_ROLE[i] : n === mu.theirL ? 'L' : ''; };
-    const rot = {};
+    const rot = {}, TP = tgtPlan(sh);
     for (const s of SHEET.ROTS) {
       const rv = muRecv(mu.theirs, s, mu.theirL), cand = [];
       for (const [n, z] of Object.entries(rv)) for (const ty of ['float', 'spin']) {
@@ -4482,27 +4687,32 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const calls = n => [...(sh.attackers.find(a => a.num === n)?.sits || []).filter(si => si.on && (si.block || '').trim()).map(si => `${SHEET.sitLabel(si)}: ${si.block.trim()}`),
         ...(sh.block || []).filter(b => b.num === n && (b.call || '').trim()).map(b => `${b.sit || ''}: ${b.call}`.trim())];
       const attack = Object.entries(att).sort((a, b) => b[1].sh - a[1].sh).slice(0, 3).map(([n, a]) => ({ n, name: nmT(n), role: roleT(n), share: Math.round(100 * a.sh), eff: a.eff, cnt: a.n, front: front.has(n), calls: calls(n) }));
-      rot[s] = { cp: D.theirSo(s) != null ? Math.round(D.theirSo(s)) : null, front: ['4', '3', '2'].map(z => tf[z]).filter(Boolean).map(nmT), receivers: rv && Object.fromEntries(Object.entries(rv).map(([n, z]) => [z, nmT(n)])), serve, attack, note: sh.rot?.[s]?.note || '' };
+      // where to serve from the side-out by zone (v75); the zone of their attackers after the switch, for the block calls
+      const tp = TP?.[s], b = tp?.best;
+      const tgt = b ? { zone: b.z, n: b.who || '', name: b.who ? nmT(b.who) : '', cp: b.cp, other: b.other, balls: b.n, conf: b.conf,
+        why: `loro cambio palla ${b.cp}% contro ${b.other}% nelle altre zone` } : null;
+      const prev = (tp?.prevs || []).map(x => ({ zone: x.z, rec: x.who ? nmT(x.who) : '', att: nmT(x.prev.num), p: x.prev.p, balls: x.prev.n, conf: x.conf }));
+      const frontZ = Object.fromEntries(['4', '3', '2'].filter(z => tf[z]).map(z => [z, { n: tf[z], name: nmT(tf[z]), role: MU_ROLE[mu.theirs.indexOf(tf[z])] || '', calls: calls(tf[z]) }]));
+      rot[s] = { cp: D.theirSo(s) != null ? Math.round(D.theirSo(s)) : null, front: ['4', '3', '2'].map(z => tf[z]).filter(Boolean).map(nmT), frontZ, receivers: rv && Object.fromEntries(Object.entries(rv).map(([n, z]) => [z, nmT(n)])), serve, tgt, prev, attack, note: sh.rot?.[s]?.note || '' };
     }
-    return { app: 'foglio-gara-piano', v: 1, made: new Date().toISOString(), opp: sh.meta.opp || '', date: sh.meta.date || '', code: sh.meta.code || '',
+    return { app: 'foglio-gara-piano', v: 2, made: new Date().toISOString(), opp: sh.meta.opp || '', date: sh.meta.date || '', code: sh.meta.code || '',
       theirs: mu.theirs.map((n, i) => ({ n, name: nmT(n), role: MU_ROLE[i] })), theirL: mu.theirL ? { n: mu.theirL, name: nmT(mu.theirL) } : null,
       theySrv: mu.theySrv, theyRec: mu.theyRec, ours: { ord: mu.ours, lib: mu.ourL, srvStart: x.srvStart, recStart: x.recStart }, rot };
   }
   // the plan of each sheet stays in this browser too: the bench scout on the same device reads it without files
   let planTimer = null;
-  function publishPlan(sh) {
-    clearTimeout(planTimer);
-    planTimer = setTimeout(() => {
-      try {
-        const plan = muPlan(sh); if (!plan) return;
-        plan.sheet = sh.id;
-        const all = JSON.parse(localStorage.getItem('fogliogara.plans') || '{}');
-        all[sh.id] = plan;
-        const keep = Object.entries(all).sort((a, b) => String(b[1].made).localeCompare(String(a[1].made))).slice(0, 12); // the 12 most recent
-        localStorage.setItem('fogliogara.plans', JSON.stringify(Object.fromEntries(keep)));
-      } catch { }
-    }, 600);
+  function savePlan(sh) {
+    try {
+      const plan = muPlan(sh); if (!plan) return false;
+      plan.sheet = sh.id;
+      const all = JSON.parse(localStorage.getItem('fogliogara.plans') || '{}');
+      all[sh.id] = plan;
+      const keep = Object.entries(all).sort((a, b) => String(b[1].made).localeCompare(String(a[1].made))).slice(0, 12); // the 12 most recent
+      localStorage.setItem('fogliogara.plans', JSON.stringify(Object.fromEntries(keep)));
+      return true;
+    } catch { return false; }
   }
+  function publishPlan(sh) { clearTimeout(planTimer); planTimer = setTimeout(() => savePlan(sh), 600); }
   function muExport() {
     const sh = state.sheet, plan = muPlan(sh);
     if (!plan) { toast('Piano non disponibile: servono scout dell’avversario e Campionato'); return; }
@@ -4669,6 +4879,13 @@ if (typeof module !== 'undefined') module.exports = SHEET;
         ${srv.map(s => row('Battuta · ' + nm(sh, s.num), s.video, true)).join('')}
       </ul>`;
   }
+  // in the notes as a short list: the lead, then one line per row (label: values)
+  function insNote(x) {
+    const t = x.tab; if (!t) return x.text;
+    const v = c => (c && typeof c === 'object' ? c.v : c) ?? '';
+    const rows = (t.rows || []).map(r => (Array.isArray(r) ? r : r.c)).map(c => `${v(c[0])}: ${c.slice(1).map((y, i) => `${t.cols?.[i + 1] && t.cols.length > 2 ? t.cols[i + 1].toLowerCase() + ' ' : ''}${v(y)}`).join(' · ')}`);
+    return [t.lead + ':', ...rows].join('\n'); // the sheet puts the bullets
+  }
   function useInsight(id, where) {
     const sh = state.sheet;
     const x = insights(sh).find(i => i.id === id); if (!x) return;
@@ -4676,8 +4893,8 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       const i = sh.keys.findIndex(k => !(k || '').trim());
       if (i < 0) { toast('Le 3 chiavi sono già piene'); return; }
       sh.keys[i] = x.key; toast('Aggiunta alle chiavi');
-    } else if (x.cat === 'Palleggio') { sh.setterNotes = [sh.setterNotes, x.text].filter(Boolean).join('\n'); toast('Aggiunta alle note sul palleggio'); }
-    else { sh.notes = [sh.notes, x.text].filter(Boolean).join('\n'); toast('Aggiunta alle note del muro'); }
+    } else if (x.cat === 'Palleggio') { sh.setterNotes = [sh.setterNotes, insNote(x)].filter(Boolean).join('\n'); toast('Aggiunta alle note sul palleggio'); }
+    else { sh.notes = [sh.notes, insNote(x)].filter(Boolean).join('\n'); toast('Aggiunta alle note del muro'); }
     touch(); renderEditor();
   }
   // "A02" = second round of the first leg, "R05" = fifth of the return leg
@@ -4975,6 +5192,9 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     if (C.formation) { state.formDefaults = C.formation.rots || null; await put('formation', C.formation, 'fogliogara.formation', C.formation.rots || null); }
     let lgOk = true; if (C.league?.kind === 'league') { state.lgCfg = C.league; lgOk = await put('league', C.league, 'fogliogara.league', C.league); }
     renderSheetSelect();
+    // the bench scout finds the plan of each imported match without opening the sheets (only matches from today on)
+    const today = new Date().toISOString().slice(0, 10);
+    for (const sh of sheets) if (!sh.meta?.date || sh.meta.date >= today) savePlan(sh);
     const last = [...sheets].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
     if (last) openSheet(last.id);
     toast(`Archivio importato: ${ok} fogli${fail ? `, ${fail} non salvati (spazio esaurito?)` : ''}${C.league ? lgOk ? ', dati del Campionato' : ', Campionato non salvato' : ''}`);
@@ -5002,7 +5222,9 @@ if (typeof module !== 'undefined') module.exports = SHEET;
     if (ms) { state.sheet.mu.step = +ms.dataset.mustep; touch(); renderMatchup(); return; }
     if (mf) { state.sheet.mu.first = mf.dataset.mufirst; state.sheet.mu.step = 1; touch(); renderMatchup(); return; }
     const tr = e.target.closest('tr[data-mupick]');
-    if (tr && !e.target.closest('button')) { state.sheet.mu.pick = +tr.dataset.mupick; state.sheet.mu.step = 1; touch(); renderMatchup(); return; }
+    if (tr && !e.target.closest('button')) { const mu = state.sheet.mu; mu.pick = +tr.dataset.mupick; mu.step = 1;
+      if (tr.dataset.mup) { mu[tr.dataset.muk === 'srv' ? 'theyRec' : 'theySrv'] = tr.dataset.mup; mu.srvSet = true; mu.first = tr.dataset.muk; }
+      touch(); renderMatchup(); return; }
     const b = e.target.closest('button,[data-side]');
     if (!b) return;
     const sh = state.sheet;
