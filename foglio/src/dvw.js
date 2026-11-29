@@ -435,7 +435,7 @@ const DVW = (() => {
       // for the standard questions (and the girone baseline): pass by serve type and zone, team and per player;
       // their attacks by situation (blocked); the attacks against them (their block) by their rotation;
       // side-out and break point after a time-out and from 20 on; serve per player
-      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, tgt: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
+      recCell: {}, recP: {}, attSit: {}, against: { all: {}, byP: {}, byZ: {} }, attP: {}, attRot: {}, blkP: {}, frontN: {}, soRot: {}, bpRot: {}, tgt: {}, press: {}, soWhy: {}, phase: { so: { base: {}, to: {}, toBase: {}, late: {} }, bp: { base: {}, to: {}, toBase: {}, late: {} } }, srvP: {} };
     const roleOf = {}; for (const pl of p.players?.[side] || []) roleOf[pl.num] = pl.roleCode;
     const recZone = z => ({ 1: 'Z1', 9: 'Z1', 6: 'Z6', 8: 'Z6', 5: 'Z5', 7: 'Z5', 2: 'corta', 3: 'corta', 4: 'corta' })[z] || '';
     const recCnt = (o, ev) => { o.n = (o.n || 0) + 1; if (ev === '#' || ev === '+') o.g = (o.g || 0) + 1; if (ev === '=' || ev === '/') o.b = (o.b || 0) + 1; };
@@ -466,6 +466,17 @@ const DVW = (() => {
           }
         }
       }
+      // under pressure, when they receive: breaks conceded in a row before this rally in the set (points lost in a row
+      // minus the one that gave us the serve): 0 = plain side-out, 1, 2, 3+; rallies won and their attacks
+      const bk = Math.min(3, Math.max(0, lostRun - 1)), pb = srv && winner && srv.team !== side ? (T.press[bk] || (T.press[bk] = { n: 0, won: 0, att: {}, all: {} })) : null;
+      if (pb) { pb.n++; if (winner === side) pb.won++; }
+      // side-out by rotation, taken apart: pass (positive, error), first attack after the pass (how it ended)
+      if (srv && winner && srv.team !== side && rallyP) {
+        const w = T.soWhy[rallyP] || (T.soWhy[rallyP] = { n: 0, won: 0, rec: {}, fa: {} }); w.n++; if (winner === side) w.won++;
+        const ri = rally.findIndex(c => c.team === side && c.skill === 'R');
+        if (ri >= 0) { recCnt(w.rec, rally[ri].ev); const fa = rally.slice(ri + 1).find(c => c.team === side && c.skill === 'A'); if (fa) ae(w.fa, fa.ev); }
+      }
+      if (srv && winner) lostRun = winner === side ? 0 : lostRun + 1;
       let recQ = null, first = true;
       for (const c of rally) {
         if (c.team !== side) {
@@ -478,12 +489,13 @@ const DVW = (() => {
           ae(T.att.all, c.ev); ae(recQ && first ? T.att[recQ] : T.att.tr, c.ev); first = false;
           const sit = attackSituation(c, p.combos || {}, roleOf[c.num] || 0);
           ae(T.attSit[sit] || (T.attSit[sit] = {}), c.ev);
+          if (pb && c.num) { ae(pb.att[c.num] || (pb.att[c.num] = {}), c.ev); ae(pb.all, c.ev); }
           if (c.num) { ae(T.attP[c.num] || (T.attP[c.num] = {}), c.ev); if (c.Pown) { const r = T.attRot[c.Pown] || (T.attRot[c.Pown] = {}); ae(r[c.num] || (r[c.num] = {}), c.ev); } }
         }
       }
       afterTO = false; frontDone = false; rallyP = null;
     };
-    let frontDone = false, rallyP = null;
+    let frontDone = false, rallyP = null, lostRun = 0, runSet = null;
     let setNo = 1, lastSum = 0;
     for (const row of p.rows) {
       const raw = row[0] || '';
@@ -499,6 +511,7 @@ const DVW = (() => {
         const P0 = parseInt(row[spIdx], 10), lu = []; for (let i = 0; i < 6; i++) lu.push(String(parseInt(row[posBase + i], 10)));
         if (P0 >= 1 && P0 <= 6 && lu.every(x => x !== 'NaN')) { startSet = row[8]; T.starts.push({ set: row[8], P: 'P' + P0, lu, setter: lu[P0 - 1], served: c.skill === 'S' ? c.team === side : null }); }
       }
+      if (row[8] && row[8] !== runSet) { runSet = row[8]; lostRun = 0; }
       rally.push(c);
       if (c.team !== side) continue;
       if (c.skill === 'S') {

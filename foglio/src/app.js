@@ -868,14 +868,14 @@
       const ch = R2.tot.R || { n: 0, same: 0 }, chHit = hit.filter(x => (x.o.R?.same || 0) >= 2).sort((p, q) => q.o.R.same - p.o.R.same);
       const flag = hitHi[0] ? `${nm(sh, hitHi[0].x.num)} dopo ${hitHi[0].k === 'A' ? 'palla non a terra' : hitHi[0].k === 'E' ? 'un suo errore' : hitHi[0].k === 'B' ? 'una murata' : hitHi[0].l} ${hitHi[0].o.same}/${hitHi[0].o.n}`
         : caseHi[0] ? `dopo ${caseHi[0][1]} ${pc(R2.tot[caseHi[0][0]].same, R2.tot[caseHi[0][0]].n)}%` : '';
-      const cell = o => { if (!o?.n) return '—'; const v = pc(o.same, o.n); return { v: `${v}% (${o.same}/${o.n})`, m: o.n >= 4 && o.same >= 3 && v >= 60 ? 'hi' : '' }; };
+      const cell = o => { if (!o?.n) return '—'; const v = pc(o.same, o.n); return { v: `${v}%`, s: `${o.same}/${o.n}`, m: o.n >= 4 && o.same >= 3 && v >= 60 ? 'hi' : '' }; };
       add('rep', 'Palleggio', `Torna sullo stesso attaccante dopo un attacco non chiuso, un errore o una murata: in generale ${gen}% (${t.same}/${t.n})${list ? `; ${list}` : ''}. Dopo un punto: ${pc(kc.same, kc.n)}% (${kc.same}/${kc.n}).${hitHi.length ? ` Casi marcati: ${hitHi.slice(0, 3).map(h => `${nm(sh, h.x.num)} dopo ${h.l} ${h.o.same}/${h.o.n}`).join(', ')}.` : ''}${ch.n >= 5 ? ` Se la ripetizione va male, insiste ancora nel ${pc(ch.same, ch.n)}% (${ch.same}/${ch.n})${chHit.length ? `: ${chHit.map(x => `${nm(sh, x.num)} ${x.o.R.same} volte`).join(', ')}` : ''}.` : ''}`, t.n,
         (key.length && pc(key[0].same, key[0].n) >= 40 ? `Ripete su ${key.slice(0, 2).filter(x => pc(x.same, x.n) >= 40).map(x => `${nm(sh, x.num)} ${pc(x.same, x.n)}%`).join(' · ')} (in generale ${gen}%)` : `Ripete poco: ${gen}% sullo stesso attaccante`) + (flag ? ` · ${flag}` : ''),
-        { lead: `Rialza allo stesso attaccante dopo un attacco non chiuso, un errore o una murata: ${gen}%`, cols: ['', ...KS.map(([, l]) => 'Dopo ' + l), 'Totale'],
-          rows: [...hit.filter(x => x.n >= 5).map(x => ({ c: [nm(sh, x.num), ...KS.map(([k]) => cell(x.o[k])), `${pc(x.same, x.n)}% (${x.same}/${x.n})`], m: pc(x.same, x.n) >= 50 ? 'hi' : '' })),
-            { c: ['In generale', ...KS.map(([k]) => { const c = cell(R2.tot[k]); return c === '—' ? c : { v: c.v, m: caseHi.some(([q]) => q === k) ? 'hi' : '' }; }), `${gen}% (${t.same}/${t.n})`], m: 'tot' },
-            ...(ch.n >= 5 ? [{ c: ['Insiste dopo una ripetizione andata male', ...KS.map(() => ''), `${pc(ch.same, ch.n)}% (${ch.same}/${ch.n})`], m: 'tot' }] : []),
-            { c: ['Dopo un punto', ...KS.map(() => ''), `${pc(kc.same, kc.n)}% (${kc.same}/${kc.n})`], m: 'tot' }],
+        { lead: `Rialza allo stesso attaccante dopo un attacco non chiuso, un errore o una murata: ${gen}%`, cols: ['', ...KS.map(([, l]) => l), 'Totale'],
+          rows: [...hit.filter(x => x.n >= 5).map(x => ({ c: [nm(sh, x.num), ...KS.map(([k]) => cell(x.o[k])), { v: `${pc(x.same, x.n)}%`, s: `${x.same}/${x.n}` }], m: pc(x.same, x.n) >= 50 ? 'hi' : '' })),
+            { c: ['In generale', ...KS.map(([k]) => { const c = cell(R2.tot[k]); return c === '—' ? c : { ...c, m: caseHi.some(([q]) => q === k) ? 'hi' : '' }; }), { v: `${gen}%`, s: `${t.same}/${t.n}` }], m: 'tot' },
+            ...(ch.n >= 5 ? [{ c: ['Insiste ancora se la ripetizione va male', ...KS.map(() => ''), { v: `${pc(ch.same, ch.n)}%`, s: `${ch.same}/${ch.n}` }], m: 'tot' }] : []),
+            { c: ['Dopo un punto', ...KS.map(() => ''), { v: `${pc(kc.same, kc.n)}%`, s: `${kc.same}/${kc.n}` }], m: 'tot' }],
           foot: `Attaccanti con almeno 5 palloni. In verde: caselle con almeno 3 ripetizioni su 4+ palloni e 60% o più; riga attaccante in verde se ripete almeno una volta su due.${split ? '' : ' Foglio calcolato prima della v77: errore e murata insieme, ricarica gli scout per separarli.'}` });
     }
     const g = distTxt(A.recDist?.good), b = distTxt(A.recDist?.bad);
@@ -966,16 +966,17 @@
 
   /* ---------- standard questions (as VolleyDeep's "punti deboli"), answered from the opponent's matches
      and compared with the whole girone (Campionato). Red = at least 10 points worse for them than the girone. ---------- */
-  const QUESTIONS = [
-    ['Chi riceve peggio e dove battere?', /^(rec|so|q_rec|q_tgt)$/],
-    ['Come distribuisce il loro palleggiatore?', /^(rec_good|rec_bad|rec_z1|rep|entry_|dump|q_tgt_d)/],
-    ['Dove attaccano e con che efficienza?', /^(first$|later$|own_|q_att$)/],
-    ['Dove possiamo murarli?', /^q_blk/],
-    ['Dove soffre il loro muro?', /^q_their/],
-    ['Cosa cambia dopo un time-out e dal 20 in poi?', /^(clutch|q_to|q_tgt_l)$/],
-    ['Come battono?', /^(srv_err|q_srv)$/],
-    ['Come stanno nel girone?', /^lg$/]];
-  const qOf = id => QUESTIONS.findIndex(([, re]) => re.test(id));
+  // the plan by department: our decisions, in the order of a match (the indication on top, the details below)
+  const REPARTI = [
+    ['Battuta', 'dove e su chi', /^(rec|q_rec|q_tgt)$/],
+    ['Rotazioni deboli', 'quando ricevono', /^(so|q_why)$/],
+    ['Il loro palleggio', 'a chi va la palla', /^(rec_good|rec_bad|rec_z1|rep|entry_|dump|q_tgt_d|q_press)/],
+    ['Muro e difesa', 'il loro attacco', /^(first$|later$|own_|q_att$|q_blk)/],
+    ['Il nostro attacco', 'dove cede il loro muro', /^q_their/],
+    ['Momenti del set', 'time-out e finale', /^(clutch|q_to|q_tgt_l)$/],
+    ['Ricezione', 'i loro battitori', /^(srv_err|q_srv)$/],
+    ['Girone', 'il confronto', /^lg$/]];
+  const qOf = id => REPARTI.findIndex(([, , re]) => re.test(id));
   const effA = o => o?.n ? Math.round(100 * ((o.k || 0) - (o.e || 0) - (o.b || 0)) / o.n) : null;
   const effR = o => o?.n ? Math.round(100 * ((o.g || 0) - (o.b || 0)) / o.n) : null;
   const sgn = v => v > 0 ? '+' + v : String(v);
@@ -984,7 +985,7 @@
   // sheets computed before v68 have no team stats: rebuild them from the files of this session when they are the same
   // matches (loaded now, or the opponent's matches in the Campionato folder)
   function ensureTs(sh) {
-    if (!sh.stats || sh.stats.ts?.tgt) return; // before v75 no serve targets (before v72 no side-out by rotation)
+    if (!sh.stats || (sh.stats.ts?.tgt && sh.stats.ts?.press)) return; // before v78 no pressure, v75 no serve targets, v72 no side-out by rotation
     const labels = new Set((sh.stats.files || []).map(f => f.label));
     let src = state.files.filter(f => f.side && labels.has(f.name)).map(f => ({ p: f.p, side: f.side }));
     if (src.length !== labels.size) src = lgFilesFor(sh).filter(({ f }) => labels.has(f.name)).map(({ f, side }) => ({ p: f.p, side }));
@@ -1145,6 +1146,56 @@
         return { lead: `Battitori (${sv.length})`, cols: ['Battitore', 'Battute', 'Ace', 'Errori', 'Spin', 'Val.'],
           rows: sv.map(o => ({ c: [nm(sh, o.num), o.n, pc(o.ace, o.n) + '%', pc(o.err, o.n) + '%', pc(o.spin, o.n) + '%', { v: val(o) ?? '—', m: val(o) === best ? 'hi' : '' }] })),
           foot: `Valutazione 0-100 sulle battute in campo.${B?.srv?.n ? ` Girone: ace ${pc(B.srv.ace, B.srv.n)}%, errori ${pc(B.srv.err, B.srv.n)}%.` : ''}` }; })());
+    // 8. under pressure: in side-out after 1, 2, 3+ breaks conceded in a row, rallies won and who gets the ball
+    const PR = T.press;
+    if (PR && PR['0']?.n >= 30 && PR['1']?.n) {
+      const BK = [['0', 'Cambio palla normale'], ['1', 'Dopo 1 break'], ['2', 'Dopo 2 break'], ['3', 'Dopo 3+ break']].filter(([k]) => PR[k]?.n);
+      const tot = k => Object.values(PR[k]?.att || {}).reduce((t, o) => t + (o.n || 0), 0);
+      const share = (k, num) => tot(k) ? pc(PR[k].att[num]?.n || 0, tot(k)) : null;
+      // after 1+ breaks together for the flag (small samples): share and efficiency against the plain side-out
+      const hi2 = {}, r2 = { n: 0, won: 0 }; for (const k of ['1', '2', '3']) { for (const [num, o] of Object.entries(PR[k]?.att || {})) deepAdd(hi2[num] || (hi2[num] = {}), o); r2.n += PR[k]?.n || 0; r2.won += PR[k]?.won || 0; }
+      const n2 = Object.values(hi2).reduce((t, o) => t + (o.n || 0), 0);
+      const hitters = Object.entries(PR['0'].att).filter(([, o]) => o.n >= 10).sort((a, b) => b[1].n - a[1].n).slice(0, 5).map(([num]) => num);
+      const up = n2 >= 15 ? hitters.map(num => ({ num, s0: share('0', num), s2: pc(hi2[num]?.n || 0, n2), e2: effA(hi2[num]) })).filter(x => x.s2 - x.s0 >= 10 && (hi2[x.num]?.n || 0) >= 5).sort((a, b) => (b.s2 - b.s0) - (a.s2 - a.s0)) : [];
+      // after 2+ breaks only, when it is sharper there (12+ attacks, 15+ points over the plain side-out)
+      let lvl = 'un break subito';
+      if (!up.length) { const h3 = {}; for (const k of ['2', '3']) for (const [num, o] of Object.entries(PR[k]?.att || {})) deepAdd(h3[num] || (h3[num] = {}), o);
+        const n3 = Object.values(h3).reduce((t, o) => t + (o.n || 0), 0);
+        if (n3 >= 12) { const u3 = hitters.map(num => ({ num, s0: share('0', num), s2: pc(h3[num]?.n || 0, n3), e2: (h3[num]?.n || 0) >= 5 ? effA(h3[num]) : null })).filter(x => x.s2 - x.s0 >= 15 && (h3[x.num]?.n || 0) >= 5).sort((a, b) => (b.s2 - b.s0) - (a.s2 - a.s0));
+          if (u3.length) { up.push(...u3); lvl = '2 o più break subiti'; } } }
+      const won = k => PR[k]?.n ? pc(PR[k].won, PR[k].n) : null, w0 = won('0'), w2 = r2.n >= 10 ? pc(r2.won, r2.n) : null;
+      const keyTxt = up[0] ? `Dopo ${lvl} si affida a ${nm(sh, up[0].num)}: ${up[0].s2}% degli attacchi (di solito ${up[0].s0}%)${up[0].e2 != null ? `, efficienza ${up[0].e2}%` : ''}`
+        : w2 != null ? `Dopo un break subito cambio palla ${w2}% (normale ${w0}%), distribuzione invariata` : 'Sotto pressione: pochi dati';
+      add('q_press', 'Palleggio', `In ricezione dopo break subiti di fila: cambio palla ${BK.map(([k, l]) => `${l.toLowerCase()} ${won(k)}% (${PR[k].n})`).join(', ')}. ${up.length ? `Sale la quota di ${up.map(x => `${nm(sh, x.num)} da ${x.s0}% a ${x.s2}%`).join(', ')}.` : 'Nessun attaccante cresce di almeno 10 punti.'}`,
+        r2.n, keyTxt,
+        { lead: up[0] ? keyTxt : `Dopo un break subito la distribuzione non cambia in modo netto${w2 != null ? ` (cambio palla ${w2}%, normale ${w0}%)` : ''}`, cols: ['', ...BK.map(([, l]) => l.replace('Cambio palla normale', 'Normale'))],
+          rows: [{ c: ['Cambio palla', ...BK.map(([k]) => ({ v: `${won(k)}%`, s: `${PR[k].n} scambi` }))], m: 'tot' },
+            ...hitters.map(num => ({ c: [nm(sh, num), ...BK.map(([k]) => { const v = share(k, num), o = PR[k]?.att?.[num]; if (v == null) return '—'; const e = effA(o);
+              return { v: `${v}%`, s: o?.n >= 5 && e != null ? `eff ${e}%` : '', m: (lvl === 'un break subito' ? k !== '0' : k >= '2') && up.some(x => x.num === num) ? 'hi' : '' }; })] })),
+            { c: ['Attacchi', ...BK.map(([k]) => tot(k))], m: 'tot' }],
+          foot: 'Solo quando ricevono. Break subiti di fila nel set prima di quella ricezione. Quota degli attacchi di ognuno nello scambio e, con almeno 5 attacchi, la sua efficienza. In verde chi sale di almeno 10 punti dopo uno o più break (con almeno 15 attacchi in quei momenti), o di almeno 15 dopo 2 o più break (12+ attacchi). Campioni piccoli.' });
+    }
+    // 9. where they suffer in side-out and why: by rotation, pass and first attack against their own average
+    const WY = T.soWhy;
+    if (WY && Object.keys(WY).length) {
+      const sum = { n: 0, won: 0, rec: {}, fa: {} }; for (const o of Object.values(WY)) { sum.n += o.n; sum.won += o.won; deepAdd(sum.rec, o.rec); deepAdd(sum.fa, o.fa); }
+      const m = o => ({ cp: pc(o.won, o.n), pos: o.rec.n ? pc(o.rec.g || 0, o.rec.n) : null, lost: o.rec.n ? pc(o.rec.b || 0, o.rec.n) : null, eff: o.fa.n >= 8 ? effA(o.fa) : null, blk: o.fa.n >= 8 ? pc(o.fa.b || 0, o.fa.n) : null, n: o.n });
+      const avg = m(sum), rows = SHEET.ROTS.filter(P => WY[P]?.n >= 15).map(P => ({ P, ...m(WY[P]) })).sort((a, b) => a.cp - b.cp);
+      if (rows.length >= 3) {
+        // deficit of each cause against their average, in units of its threshold; the largest is the main cause
+        const TH = [['pos', 8, -1, 'ricezione (positiva {v}% contro {a}%)'], ['lost', 5, 1, 'ricezioni perse ({v}% contro {a}%)'], ['eff', 10, -1, 'primo attacco (efficienza {v}% contro {a}%)'], ['blk', 6, 1, 'muro avversario sul primo attacco (murati {v}% contro {a}%)']];
+        const causes = r => TH.filter(([k]) => r[k] != null && avg[k] != null).map(([k, t, sg, l]) => ({ k, d: sg * (r[k] - avg[k]) / t, l: l.replace('{v}', r[k]).replace('{a}', avg[k]) })).filter(c => c.d >= 1).sort((a, b) => b.d - a.d);
+        const w = rows[0], cw = causes(w), weak = w.cp <= avg.cp - 5;
+        const keyTxt = weak ? `Soffrono in ${w.P}: cambio palla ${w.cp}% contro ${avg.cp}%${cw.length ? `, soprattutto per ${cw[0].l}` : ', senza una causa netta'}` : `Cambio palla regolare tra le rotazioni (la più bassa ${w.P} ${w.cp}%, media ${avg.cp}%)`;
+        const cell = (r, k, sg, t) => r[k] == null ? '—' : { v: r[k] + '%', m: sg * (r[k] - avg[k]) >= t ? 'lo' : '' };
+        add('q_why', 'Ricezione', `Cambio palla per rotazione scomposto: ${rows.map(r => `${r.P} ${r.cp}%${causes(r)[0] ? ` (${causes(r)[0].k === 'pos' ? 'ricezione' : causes(r)[0].k === 'lost' ? 'ricezioni perse' : causes(r)[0].k === 'eff' ? 'primo attacco' : 'murati'})` : ''}`).join(' · ')}; media ${avg.cp}%.`,
+          w.n, keyTxt,
+          { lead: keyTxt, cols: ['Loro', 'CP', 'Ric. pos.', 'Ric. persa', '1° att. eff', 'Murati', 'Scambi'],
+            rows: [...rows.map((r, i) => ({ c: [r.P, { v: r.cp + '%', m: r.cp <= avg.cp - 5 ? 'lo' : '' }, cell(r, 'pos', -1, 8), cell(r, 'lost', 1, 5), cell(r, 'eff', -1, 10), cell(r, 'blk', 1, 6), r.n] })),
+              { c: ['Media', avg.cp + '%', (avg.pos ?? '—') + '%', (avg.lost ?? '—') + '%', (avg.eff ?? '—') + '%', (avg.blk ?? '—') + '%', avg.n], m: 'tot' }],
+            foot: 'Le loro rotazioni quando ricevono, dalla più debole. CP = cambio palla; 1° att. = primo attacco dopo la ricezione; murati = sul primo attacco. In rosso: peggio della loro media di almeno 5 punti (cambio palla e ricezioni perse), 8 (ricezione positiva), 10 (efficienza del primo attacco), 6 (murati). Ricezione persa = errore o palla rigiocata subito. Scomposizione indicativa: pochi scambi per rotazione.' });
+      }
+    }
   }
   // who is in the front row of the opponent in a rotation: their most frequent starting six of the main setter, rotated
   function frontRow(sh, P) {
@@ -1175,22 +1226,22 @@
     const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small>${x.tab ? insTab(x.tab) : `<p>${esc(x.text)}</p>`}
         <div class="insBtns"><button class="btn small ghost" type="button" data-ins="${x.id}|key">Usa come chiave</button><button class="btn small ghost" type="button" data-ins="${x.id}|note">Aggiungi alle note</button></div></div>`;
     const tab = state.anaTab || 'q', B = state.lgCfg?.base;
-    const tabs = `<div class="anaTabs"><button type="button" data-anatab="q" class="${tab === 'q' ? 'on' : ''}">Domande</button><button type="button" data-anatab="all" class="${tab === 'all' ? 'on' : ''}">Elenco</button></div>`;
+    const tabs = `<div class="anaTabs"><button type="button" data-anatab="q" class="${tab === 'q' ? 'on' : ''}">Piano per reparto</button><button type="button" data-anatab="all" class="${tab === 'all' ? 'on' : ''}">Elenco</button></div>`;
     if (tab === 'all') { el.innerHTML = tabs + `<p class="hint">Tendenze da verificare a video, non regole. Sotto i 15 casi sono segnate come indicative.</p>` + list.map(card).join(''); return; }
     const open = state.anaOpen || (state.anaOpen = new Set());
-    el.innerHTML = tabs + `<p class="hint">Le stesse domande per ogni avversario. Sotto ogni domanda: la risposta in breve e i dettagli.${B ? ' <span class="red">Cerchiato in rosso</span>: almeno 10 punti peggio della media del girone sulla stessa cosa (con almeno 8 palloni).' : ' Per il confronto con il girone carica la cartella in Campionato.'} Tendenze da verificare a video; sotto i 15 casi sono indicative.</p>` +
-      QUESTIONS.map(([q], i) => {
+    el.innerHTML = tabs + `<p class="hint">Per ogni reparto in testa l’indicazione principale, sotto i dettagli.${B ? ' <span class="red">Barra rossa</span>: almeno 10 punti peggio della media del girone sulla stessa cosa (con almeno 8 palloni).' : ' Per il confronto con il girone carica la cartella in Campionato.'} Tendenze da verificare a video; sotto i 15 casi sono indicative.</p>` +
+      REPARTI.map(([t, sub], i) => {
         const items = list.filter(x => qOf(x.id) === i).sort((a, b) => (b.id.startsWith('q_') - a.id.startsWith('q_')));
         const extra = i === 0 ? recMatrix(sh) : '';
         const noTs = !sh.stats.ts, why = noTs ? 'Da ricalcolare: ricarica gli scout' : 'Dati insufficienti';
-        return `<details class="qBox" data-q="${i}"${open.has(i) ? ' open' : ''}><summary><span class="qN">${i + 1}</span><span><b>${esc(q)}</b><small>${items.length ? esc(items[0].key) : why}</small></span></summary>
-          ${extra}${items.map(card).join('') || (noTs ? '<p class="hint">Questo foglio è stato calcolato prima della v68: le domande nuove (ricezione per zona, muro, time-out, battitori) usano dati che mancano. Premi «Usa le partite del campionato» in Scout, oppure ricarica i file .dvw: note e chiamate restano.</p>' : '<p class="hint">Non ci sono abbastanza dati negli scout caricati (servono almeno 20 attacchi).</p>')}</details>`;
+        return `<details class="qBox${items.length ? '' : ' empty'}" data-q="${i}"${open.has(i) ? ' open' : ''}><summary><span><small class="qT">${esc(t)} · ${esc(sub)}</small><b>${items.length ? esc(items[0].key) : why}</b></span></summary>
+          ${extra}${items.map(card).join('') || (noTs ? '<p class="hint">Questo foglio è stato calcolato prima della v68: le analisi nuove (ricezione per zona, muro, time-out, battitori) usano dati che mancano. Premi «Usa le partite del campionato» in Scout, oppure ricarica i file .dvw: note e chiamate restano.</p>' : '<p class="hint">Non ci sono abbastanza dati negli scout caricati (servono almeno 20 attacchi).</p>')}</details>`;
       }).join('');
     if (!el.dataset.qtog) { el.dataset.qtog = '1'; el.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.qBox')) { const set = state.anaOpen || (state.anaOpen = new Set()); if (d.open) set.add(+d.dataset.q); else set.delete(+d.dataset.q); } }, true); }
   }
   // an analysis as a small table: lead line, columns, rows ({ c: cells, m: 'hi' | 'lo' | 'tot' }), a cell can be { v, m }
   function insTab(t) {
-    const cell = (v, i) => { const o = v && typeof v === 'object' ? v : { v }; return `<td class="${o.m || ''}${i ? '' : ' l'}">${esc(o.v ?? '')}</td>`; };
+    const cell = (v, i) => { const o = v && typeof v === 'object' ? v : { v }; return `<td class="${o.m || ''}${i ? '' : ' l'}">${esc(o.v ?? '')}${o.s ? `<small>${esc(o.s)}</small>` : ''}</td>`; };
     return `<p class="insLead">${esc(t.lead || '')}</p>
       <div class="insWrap"><table class="insTab">${t.cols?.some(Boolean) ? `<thead><tr>${t.cols.map((c, i) => `<th class="${i ? '' : 'l'}">${esc(c)}</th>`).join('')}</tr></thead>` : ''}
       <tbody>${(t.rows || []).map(r => { const o = Array.isArray(r) ? { c: r } : r; return `<tr class="${o.m || ''}">${o.c.map(cell).join('')}</tr>`; }).join('')}</tbody></table></div>${t.foot ? `<p class="insFoot">${esc(t.foot)}</p>` : ''}`;
@@ -1316,7 +1367,7 @@
     }
     return dst;
   }
-  const TS_KEYS = ['so', 'bp', 'att', 'srv', 'rec', 'recCell', 'recP', 'attSit', 'against', 'phase', 'srvP', 'attP', 'attRot', 'blkP', 'frontN', 'soRot', 'bpRot', 'tgt'];
+  const TS_KEYS = ['so', 'bp', 'att', 'srv', 'rec', 'recCell', 'recP', 'attSit', 'against', 'phase', 'srvP', 'attP', 'attRot', 'blkP', 'frontN', 'soRot', 'bpRot', 'tgt', 'press', 'soWhy'];
   function tsMerge(list) {
     const o = { m: list.length, sets: 0, blk: 0 };
     for (const t of list) { o.sets += t.sets || 0; o.blk += t.blk || 0; for (const k of TS_KEYS) deepAdd(o[k] || (o[k] = {}), t[k]); }
@@ -2096,8 +2147,8 @@
   // in the notes as a short list: the lead, then one line per row (label: values)
   function insNote(x) {
     const t = x.tab; if (!t) return x.text;
-    const v = c => (c && typeof c === 'object' ? c.v : c) ?? '';
-    const rows = (t.rows || []).map(r => (Array.isArray(r) ? r : r.c)).map(c => `${v(c[0])}: ${c.slice(1).map((y, i) => `${t.cols?.[i + 1] && t.cols.length > 2 ? t.cols[i + 1].toLowerCase() + ' ' : ''}${v(y)}`).join(' · ')}`);
+    const v = c => (c && typeof c === 'object' ? `${c.v ?? ''}${c.s ? ` (${c.s})` : ''}` : c) ?? '';
+    const rows = (t.rows || []).map(r => (Array.isArray(r) ? r : r.c)).map(c => `${v(c[0])}: ${c.slice(1).map((y, i) => [i, v(y)]).filter(([, y]) => y !== '').map(([i, y]) => `${t.cols?.[i + 1] && t.cols.length > 2 ? t.cols[i + 1].toLowerCase() + ' ' : ''}${y}`).join(' · ')}`);
     return [t.lead + ':', ...rows].join('\n'); // the sheet puts the bullets
   }
   function useInsight(id, where) {

@@ -237,7 +237,8 @@ input.needs { border-color: var(--warn) !important; }
   .anaTabs { display: flex; gap: 4px; margin-bottom: 8px; }
   .anaTabs button { border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 6px 14px; border-radius: 6px; font: inherit; cursor: pointer; }
   .anaTabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  .qBox { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; background: var(--panel); }
+  .qBox { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px 8px 8px 4px; margin: 6px 0; background: var(--panel); } .qBox.empty { border-left-color: var(--line); }
+  .qT { text-transform: uppercase; letter-spacing: .05em; font-size: 10px; font-weight: 600; } .qBox.empty > summary b { font-weight: 400; color: var(--muted); }
   .qBox > summary { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; cursor: pointer; list-style: none; }
   .qBox > summary::-webkit-details-marker { display: none; }
   .qBox > summary > span:last-child { display: flex; flex-direction: column; gap: 2px; }
@@ -245,7 +246,7 @@ input.needs { border-color: var(--warn) !important; }
   .qBox[open] > summary { border-bottom: 1px solid var(--line); }
   .qBox > :not(summary) { margin-left: 10px; margin-right: 10px; }
   .qN { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
-  .red { border: 1.5px solid var(--err); border-radius: 999px; padding: 0 5px; }
+  .red { box-shadow: inset 3px 0 0 var(--err); padding: 0 4px 0 7px; font-weight: 700; color: var(--err); }
   .recMx td small { display: block; color: var(--muted); font-size: 10px; }
   .recMx td.few { color: var(--muted); }
   .muGrid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0; }
@@ -310,13 +311,14 @@ input.needs { border-color: var(--warn) !important; }
   .insTab th { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--line); }
   .insTab td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .insTab .l { text-align: left; } .insTab td.l { font-weight: 600; }
+  .insTab td small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; } .insTab td.l { white-space: normal; min-width: 90px; } .insTab th, .insTab td { padding-left: 6px; padding-right: 6px; }
   .insTab tr.hi td.l, .insTab td.hi { color: var(--ok); font-weight: 700; } .insTab tr.lo td.l, .insTab td.lo { color: var(--err); font-weight: 700; }
   .insTab tr.tot td { color: var(--muted); font-weight: 400; }
   .insFoot { margin: 0; font-size: 11px; color: var(--muted); }
 </style>
 
 <header class="bar">
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v77</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v78</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>
