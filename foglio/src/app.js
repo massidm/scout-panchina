@@ -35,6 +35,10 @@
     try { localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { const err = new Error('quota'); err.code = 'quota_exceeded'; throw err; }
   }
   const IN_APP = !!window.FG_IN_APP; // inside the team app (GitHub Pages), next to the bench scout
+  // iPad / iPhone: Safari cannot pick a folder, and greys out files whose extension it does not know (.dvw): no
+  // folder button, no accept filter (the .dvw check is done on the names)
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ACC_DVW = IOS ? '' : ' accept=".dvw"';
   function lsDel(id) { try { localStorage.setItem(LS, JSON.stringify(lsAll().filter(s => s.id !== id))); } catch { } }
 
   let saveTimer = null, saveChain = Promise.resolve();
@@ -1393,8 +1397,8 @@
     const el = $('#lgBody'); if (!el) return;
     const L = state.lgCfg, F = state.lg.files;
     const head = `<p class="hint">Carica la cartella con gli scout del girone (anche tutti insieme, con i doppioni): l’app riconosce le partite, per ognuna sceglie un file e calcola la tabella. Si salvano solo i valori calcolati: i file vanno ricaricati quando aggiungi una giornata.</p>
-      <div class="btnRow"><input id="lg_dir" type="file" webkitdirectory multiple hidden><label for="lg_dir" class="btn small">Scegli la cartella</label>
-      <input id="lg_files" type="file" accept=".dvw" multiple hidden><label for="lg_files" class="btn small ghost">Scegli i file .dvw</label>
+      <div class="btnRow">${IOS ? '' : '<input id="lg_dir" type="file" webkitdirectory multiple hidden><label for="lg_dir" class="btn small">Scegli la cartella</label>'}
+      <input id="lg_files" type="file"${ACC_DVW} multiple hidden><label for="lg_files" class="btn small${IOS ? '' : ' ghost'}">Scegli i file .dvw</label>${IOS ? '<small class="hint">Su iPad: apri la cartella, tocca «Seleziona», poi «Seleziona tutto» e «Apri». I file su iCloud o Dropbox vengono scaricati in quel momento; quelli che non sono .dvw li salto.</small>' : ''}
       ${F.length ? `<span class="hint">${F.length} file · ${state.lg.groups.length} partite caricate ora</span>` : L?.updated ? `<span class="hint">Tabella del ${new Date(L.updated).toLocaleDateString('it-IT')} (${L.matches?.length || 0} partite). Per cambiarla ricarica la cartella.</span>` : ''}</div>`;
     let body = '';
     const tab = state.lg.tab || 'tab';
@@ -2118,7 +2122,7 @@
     const cov = st?.totals;
     el.innerHTML = `
       <div class="drop" id="drop">
-        <input id="f_dvw" type="file" accept=".dvw" multiple hidden>
+        <input id="f_dvw" type="file"${ACC_DVW} multiple hidden>
         <label for="f_dvw" class="btn">Carica file .dvw</label>
         <span>oppure trascinali qui. Puoi caricarne più di uno: le partite si sommano.</span>
       </div>
