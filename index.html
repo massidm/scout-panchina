@@ -109,8 +109,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .rotrow .seg button{padding:8px 10px}
 .net{height:10px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--net) 0 2px,transparent 2px 9px),linear-gradient(var(--net),var(--net)) top/100% 2px no-repeat;opacity:.85;position:relative}
 .net span{position:absolute;right:6px;top:-15px;font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
-.court{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:8px;flex:1;min-height:0}
-.tile{position:relative;background:var(--surface);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:3px solid transparent;min-height:96px;transition:transform .06s}
+.court{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;flex:1;min-height:0}
+.tile{position:relative;min-width:0;overflow:hidden;background:var(--surface);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:3px solid transparent;min-height:96px;transition:transform .06s}
 .tile:active{transform:scale(.97)}
 .tile .num{font-size:52px;font-weight:700;line-height:.95}
 .tile .nm{font-weight:600;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:4px}
@@ -609,7 +609,7 @@ const VLABEL = {
 };
 const VCLASS = {'#':'v-k','+':'v-p','-':'v-n','/':'v-b','=':'v-e'};
 const TEAM = 'GARLASCO';
-const APP_VERSION = '1.5.4 · 04/12/2026';
+const APP_VERSION = '1.5.5 · 04/12/2026';
 
 const DEFAULT_ROSTER = [
   [15,'Giulio De Benedittis','P'],[6,'Francesco Tarditi','P'],[28,'Francesco Tuis','O'],
@@ -818,7 +818,7 @@ function viewPartita(){
         <span class="z">${lay? esc(o.role) : 'Z'+z}</span>${isSrv?'<span class="srvtag"><span class="ball"></span>BATTE</span>':''}
         <span class="num">${esc(p.num)}</span><span class="nm">${esc(p.short)}</span>
         <span class="meta"><span class="role">${esc(p.role||'')}</span><span class="vp ${vcls(vp)}">${sgn(vp)}</span></span>
-        ${bk?`<span class="mcall">${bk.calls.length?`<b>${esc(bk.calls[0].call)}</b>`:''}<span>${bk.calls.length?'su':'muro su'} ${esc(bk.name)}${bk.calls[0]&&bk.calls[0].lbl?` · ${esc(bk.calls[0].lbl.replace('seconda linea','2ª linea'))}`:bk.back?' · 2ª linea':''}${bk.calls.length>1?` · ${bk.calls.slice(1).map(x=>esc(x.call+(x.lbl?' '+x.lbl:''))).join(' · ')}`:''}</span></span>`:''}
+        ${bk?`<span class="mcall">${bk.calls.length?`<b>${esc(bk.calls[0].call)}</b>`:''}<span>su ${esc(bk.name)}${bk.back?' dietro':''}</span></span>`:''}
       </button>`;
     }).join('');
   }
