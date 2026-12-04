@@ -83,10 +83,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .srvbanner .sb-l{font-family:var(--f-display);font-weight:700;font-size:14px;letter-spacing:.08em;opacity:.85}
 .srvbanner b{font-family:var(--f-display);font-size:28px;line-height:1.05;font-weight:700}
 .srvbanner small{flex-basis:100%;font-size:12px;opacity:.9}
-.tile .mcall{display:flex;flex-direction:column;align-items:center;max-width:96%;line-height:1.1;color:#fff;background:#1F5FA8;border-radius:8px;padding:3px 8px 4px;margin-top:4px}
-.tile .mcall b{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.02em}
-.tile .mcall span{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:700px){ .tile .mcall b{font-size:16px} .tile .mcall span{font-size:10px} .tile .mcall{padding:2px 5px;margin-top:2px} }
+.tile .mcall{display:flex;flex-direction:column;align-items:center;max-width:96%;line-height:1.15;margin-top:4px}
+.tile .mcall b{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.02em;color:#fff;background:#1F5FA8;border-radius:6px;padding:1px 8px 2px}
+.tile .mcall span{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+@media (max-width:700px){ .tile .mcall b{font-size:16px;padding:0 5px} .tile .mcall span{font-size:10px} .tile .mcall{margin-top:2px} }
 .planline{display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.3;background:var(--surface);border-radius:8px;padding:5px 8px;border-left:4px solid var(--accent)}
 .planline .pl-h{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
 .planline small{color:var(--muted)} .pl-n{font-style:italic;color:var(--muted)}
@@ -609,7 +609,7 @@ const VLABEL = {
 };
 const VCLASS = {'#':'v-k','+':'v-p','-':'v-n','/':'v-b','=':'v-e'};
 const TEAM = 'GARLASCO';
-const APP_VERSION = '1.5.3 · 29/11/2026';
+const APP_VERSION = '1.5.4 · 04/12/2026';
 
 const DEFAULT_ROSTER = [
   [15,'Giulio De Benedittis','P'],[6,'Francesco Tarditi','P'],[28,'Francesco Tuis','O'],
@@ -751,8 +751,13 @@ function planBlocks(s){
   const out={}, MIR={4:'2',3:'3',2:'4'};
   for(const o of GS.onCourt(s)){
     if(o.lib||o.zone<2||o.zone>4) continue;
-    const f=(GS.roleOfSlot(s,o.slot)||'')[0], bz=f==='S'?4:f==='C'?3:2, t=R.frontZ[MIR[bz]];
-    if(t) out[o.id]={name:t.name, calls:(t.calls||[]).map(splitCall).filter(x=>x.call)};
+    const f=(GS.roleOfSlot(s,o.slot)||'')[0], bz=f==='S'?4:f==='C'?3:2;
+    let t=R.frontZ[MIR[bz]], back=false;
+    // il loro opposto in seconda linea attacca da 1, davanti al nostro schiacciatore in 4: la chiamata è su di lui, non
+    // sul palleggiatore che sta davanti a rete (piani dalla v79)
+    const b1=R.backZ&&R.backZ['1'];
+    if(bz===4&&b1&&(!t||t.role==='P')){ t=b1; back=true; }
+    if(t) out[o.id]={name:t.name, back, calls:(t.calls||[]).map(splitCall).filter(x=>x.call)};
   }
   return out;
 }
@@ -785,7 +790,7 @@ function planPanel(){
   const card=P=>{ const R=pl.rot['P'+P]; if(!R) return ''; return `<div class="pp ${P===opp?'now':''}"><div class="pp-h"><b>P${P}</b>${P===opp?' <span class="cur-tag">ORA</span>':''}${R.cp!=null?` <small>cambio palla ${R.cp}%</small>`:''}</div>
     <div><small>Davanti</small> ${esc((R.front||[]).join(' · '))}</div>
     <div><small>Batti</small> ${R.tgt?`<b>${esc(R.tgt.zone)} · ${esc(R.tgt.name)}</b> <small>${esc(R.tgt.why)}</small>`:(planTxt.serve(R)||'—')}</div>
-    ${R.frontZ?`<div><small>Muro</small> ${['4','3','2'].filter(z=>R.frontZ[z]).map(z=>{ const t=R.frontZ[z], c=(t.calls||[]).map(splitCall)[0]; return `${esc(t.name)}${c?` <b>${esc(c.call)}</b>`:''}`; }).join(' · ')}</div>`:''}
+    ${R.frontZ?`<div><small>Muro</small> ${['4','3','2'].filter(z=>R.frontZ[z]).map(z=>{ const t=R.frontZ[z], c=(t.calls||[]).map(splitCall)[0]; return `${esc(t.name)}${c?` <b>${esc(c.call)}</b>`:''}`; }).join(' · ')}${R.backZ&&R.backZ['1']?(()=>{ const t=R.backZ['1'], c=(t.calls||[]).map(splitCall)[0]; return ` · <small>2ª linea</small> ${esc(t.name)}${c?` <b>${esc(c.call)}</b>`:''}`; })():''}</div>`:''}
     ${(R.prev||[]).length?`<div><small>Dopo la ricezione</small> ${(R.prev||[]).map(x=>`${esc(x.zone)} → ${esc(x.att)} ${x.p}%`).join(' · ')}</div>`:''}
     <div><small>Attaccano</small> ${(R.attack||[]).map(a=>`${esc(a.name)} ${a.share}%${a.eff!=null?` <small>eff ${a.eff}%</small>`:''}${a.front?'':' <small>(dietro)</small>'}${a.calls&&a.calls.length?` <small>${esc(a.calls.join(', '))}</small>`:''}`).join(' · ')||'—'}</div>
     ${R.note?`<div class="pl-n">${esc(R.note)}</div>`:''}</div>`; };
@@ -813,7 +818,7 @@ function viewPartita(){
         <span class="z">${lay? esc(o.role) : 'Z'+z}</span>${isSrv?'<span class="srvtag"><span class="ball"></span>BATTE</span>':''}
         <span class="num">${esc(p.num)}</span><span class="nm">${esc(p.short)}</span>
         <span class="meta"><span class="role">${esc(p.role||'')}</span><span class="vp ${vcls(vp)}">${sgn(vp)}</span></span>
-        ${bk?`<span class="mcall">${bk.calls.length?`<b>${esc(bk.calls[0].call)}</b>`:'<b>muro</b>'}<span>su ${esc(bk.name)}${bk.calls[0]&&bk.calls[0].lbl?` · ${esc(bk.calls[0].lbl)}`:''}${bk.calls.length>1?` · ${bk.calls.slice(1).map(x=>esc(x.call+(x.lbl?' '+x.lbl:''))).join(' · ')}`:''}</span></span>`:''}
+        ${bk?`<span class="mcall">${bk.calls.length?`<b>${esc(bk.calls[0].call)}</b>`:''}<span>${bk.calls.length?'su':'muro su'} ${esc(bk.name)}${bk.calls[0]&&bk.calls[0].lbl?` · ${esc(bk.calls[0].lbl.replace('seconda linea','2ª linea'))}`:bk.back?' · 2ª linea':''}${bk.calls.length>1?` · ${bk.calls.slice(1).map(x=>esc(x.call+(x.lbl?' '+x.lbl:''))).join(' · ')}`:''}</span></span>`:''}
       </button>`;
     }).join('');
   }

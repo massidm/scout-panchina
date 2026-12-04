@@ -320,7 +320,7 @@ input.needs { border-color: var(--warn) !important; }
 
 <header class="bar">
   <a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v78</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v79</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>
@@ -4773,18 +4773,23 @@ if (typeof module !== 'undefined') module.exports = SHEET;
       cand.sort((a, b) => a.eff - b.eff);
       const seen = new Set(), serve = cand.filter(c => !seen.has(c.n) && seen.add(c.n)).slice(0, 2);
       const att = D.theirAtt(s), tf = muFront(mu.theirs, s), front = new Set(Object.values(tf));
-      const calls = n => [...(sh.attackers.find(a => a.num === n)?.sits || []).filter(si => si.on && (si.block || '').trim()).map(si => `${SHEET.sitLabel(si)}: ${si.block.trim()}`),
-        ...(sh.block || []).filter(b => b.num === n && (b.call || '').trim()).map(b => `${b.sit || ''}: ${b.call}`.trim())];
+      // calls written in the sheet for one attacker; back = only the back-row balls (seconda linea), front = the others
+      const isBR = si => (si.keys || [si.key]).some(k => String(k || '').startsWith('BR'));
+      const calls = (n, back) => [...(sh.attackers.find(a => a.num === n)?.sits || []).filter(si => si.on && (si.block || '').trim() && (back == null || isBR(si) === back)).map(si => `${SHEET.sitLabel(si)}: ${si.block.trim()}`),
+        ...(back ? [] : (sh.block || []).filter(b => b.num === n && (b.call || '').trim()).map(b => `${b.sit || ''}: ${b.call}`.trim()))];
       const attack = Object.entries(att).sort((a, b) => b[1].sh - a[1].sh).slice(0, 3).map(([n, a]) => ({ n, name: nmT(n), role: roleT(n), share: Math.round(100 * a.sh), eff: a.eff, cnt: a.n, front: front.has(n), calls: calls(n) }));
       // where to serve from the side-out by zone (v75); the zone of their attackers after the switch, for the block calls
       const tp = TP?.[s], b = tp?.best;
       const tgt = b ? { zone: b.z, n: b.who || '', name: b.who ? nmT(b.who) : '', cp: b.cp, other: b.other, balls: b.n, conf: b.conf,
         why: `loro cambio palla ${b.cp}% contro ${b.other}% nelle altre zone` } : null;
       const prev = (tp?.prevs || []).map(x => ({ zone: x.z, rec: x.who ? nmT(x.who) : '', att: nmT(x.prev.num), p: x.prev.p, balls: x.prev.n, conf: x.conf }));
-      const frontZ = Object.fromEntries(['4', '3', '2'].filter(z => tf[z]).map(z => [z, { n: tf[z], name: nmT(tf[z]), role: MU_ROLE[mu.theirs.indexOf(tf[z])] || '', calls: calls(tf[z]) }]));
-      rot[s] = { cp: D.theirSo(s) != null ? Math.round(D.theirSo(s)) : null, front: ['4', '3', '2'].map(z => tf[z]).filter(Boolean).map(nmT), frontZ, receivers: rv && Object.fromEntries(Object.entries(rv).map(([n, z]) => [z, nmT(n)])), serve, tgt, prev, attack, note: sh.rot?.[s]?.note || '' };
+      const frontZ = Object.fromEntries(['4', '3', '2'].filter(z => tf[z]).map(z => [z, { n: tf[z], name: nmT(tf[z]), role: MU_ROLE[mu.theirs.indexOf(tf[z])] || '', calls: calls(tf[z], false) }]));
+      // their opposite in the back row attacks from 1, in front of our outside hitter in 4 (who otherwise would only
+      // have their setter in front of him): the back-row calls of the opposite (v79)
+      const opp = mu.theirs[MU_ROLE.indexOf('O')], backZ = opp && !front.has(opp) ? { '1': { n: opp, name: nmT(opp), role: 'O', calls: calls(opp, true) } } : {};
+      rot[s] = { cp: D.theirSo(s) != null ? Math.round(D.theirSo(s)) : null, front: ['4', '3', '2'].map(z => tf[z]).filter(Boolean).map(nmT), frontZ, backZ, receivers: rv && Object.fromEntries(Object.entries(rv).map(([n, z]) => [z, nmT(n)])), serve, tgt, prev, attack, note: sh.rot?.[s]?.note || '' };
     }
-    return { app: 'foglio-gara-piano', v: 2, made: new Date().toISOString(), opp: sh.meta.opp || '', date: sh.meta.date || '', code: sh.meta.code || '',
+    return { app: 'foglio-gara-piano', v: 3, made: new Date().toISOString(), opp: sh.meta.opp || '', date: sh.meta.date || '', code: sh.meta.code || '',
       theirs: mu.theirs.map((n, i) => ({ n, name: nmT(n), role: MU_ROLE[i] })), theirL: mu.theirL ? { n: mu.theirL, name: nmT(mu.theirL) } : null,
       theySrv: mu.theySrv, theyRec: mu.theyRec, ours: { ord: mu.ours, lib: mu.ourL, srvStart: x.srvStart, recStart: x.recStart }, rot };
   }
