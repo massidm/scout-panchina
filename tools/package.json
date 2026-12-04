@@ -1,0 +1,8 @@
+{
+  "name": "scout-panchina-tools",
+  "private": true,
+  "description": "Strumenti di costruzione: copia offuscata dell'app (tools/copia.sh)",
+  "devDependencies": {
+    "javascript-obfuscator": "4.1.1"
+  }
+}
