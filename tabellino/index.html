@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabellino post gara</title>
+<style>@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(../fonts/Barlow-500.woff2) format("woff2")}@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../fonts/Barlow-600.woff2) format("woff2")}@font-face{font-family:"Barlow Semi Condensed";font-weight:400;font-display:swap;src:url(../fonts/BarlowSemiCondensed-400.woff2) format("woff2")}@font-face{font-family:"Barlow Semi Condensed";font-weight:500;font-display:swap;src:url(../fonts/BarlowSemiCondensed-500.woff2) format("woff2")}@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(../fonts/BarlowSemiCondensed-600.woff2) format("woff2")}@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(../fonts/BarlowSemiCondensed-700.woff2) format("woff2")}</style>
+<style>
+/* VOICE: sobrio, da panchina: il foglio parla con i numeri
+   IDEA: il tabellino DataVolley su carta, con l'evidenziatore dell'allenatore
+   PICTURE: il foglio A4 stesso, a tutta larghezza sotto una barra comandi
+   COLOUR and TYPE: carta bianca, inchiostro #14202b, verde squadra #1f7a3e; Barlow Semi Condensed
+   LAYOUT: barra comandi in alto, foglio A4 794px che scorre se lo schermo è stretto */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ee,#151a17);--ink:light-dark(#14202b,#e6ece8);--mute:light-dark(#5b6670,#9aa7a0);--line:light-dark(#d5dbd6,#2c3530);--panel:light-dark(#fff,#1d2420);--acc:#1f7a3e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow Semi Condensed",Arial Narrow,Arial,sans-serif;overflow-x:clip}
+button,select,label.btn{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,select:focus-visible,label.btn:focus-within{outline:3px solid #6fbf8a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icons/favicon-32.png"><link rel="apple-touch-icon" href="../icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#3E7D14"><style>.toScout{display:inline-flex;align-items:center;gap:6px;background:#3E7D14;color:#fff!important;text-decoration:none;font-weight:800;font-size:16px;letter-spacing:.04em;padding:10px 16px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.toScout:active{transform:translateY(1px)}</style></head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.bar h1{font-size:20px;margin:0 10px 0 0;font-weight:700}
+.bar .sp{flex:1}
+.leg{display:flex;gap:4px;align-items:center;font-size:14px;color:var(--mute)}
+.leg i{width:22px;height:18px;border-radius:3px;display:inline-block;border:1px solid #0002}
+.msg{padding:8px max(3vw,12px);font-size:15px;color:var(--mute)}
+.msg .warn{color:#b3261e;font-weight:600}
+.drop.on{outline:3px dashed var(--acc);outline-offset:-6px}
+.wrap{overflow-x:auto;padding:16px max(3vw,12px) 40px}
+</style>
+<div class="bar">
+  <a class="toScout" href="../" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>
+  <h1>Tabellino post gara</h1>
+  <label class="btn" for="f">Carica .dvw<input id="f" type="file" accept=".dvw" hidden></label>
+  <label class="btn" for="g" title="Cartella «scout campionato»: ricalcola le fasce del girone">Aggiorna girone<input id="g" type="file" multiple webkitdirectory hidden></label>
+  <label class="leg" for="auto">Colori automatici per
+    <select id="auto"></select></label>
+  <span class="leg" title="Tocca un numero: cambia colore a giro">tocca un numero:
+    <i style="background:#1e7b3c"></i><i style="background:#b9e4c3"></i><i style="background:#ffe37a"></i><i style="background:#f6bcbc"></i><i style="background:#c93a3a"></i> nessuno</span>
+  <span class="sp"></span>
+  <button id="clr">Togli colori a mano</button>
+  <button id="pdf" class="pri" hidden>Scarica PDF</button>
+</div>
+<div class="msg" id="msg">Trascina qui un .dvw o usa «Carica .dvw». Tocca un numero per colorarlo; tocca «Battuta», «Ricezione»… per colorare tutto il totale squadra. Attacco: efficienza = (punti − errori − murate) / totale.</div>
+
+<style>
+.sheet{width:794px;min-height:1123px;margin:0 auto;background:#fff;color:#14202b;padding:22px 26px 14px;font:12px/1.25 "Barlow Semi Condensed",Arial Narrow,Arial,sans-serif;box-shadow:0 2px 14px #0002;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hd{border-bottom:2px solid #14202b;padding-bottom:6px;margin-bottom:4px}
+.hd .meta{font-size:12px;color:#4a5661}
+.hd .sc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:2px}
+.hd .mt{font-size:20px;font-weight:700;line-height:1.15}
+.hd .mt b{display:inline-block;background:#14202b;color:#fff;border-radius:4px;padding:0 7px;margin:0 6px}
+.hd .ps{font-size:14px;color:#14202b}.hd .ps span{margin-right:8px}.hd .ps small{color:#4a5661;font-size:12px}
+</style>
+<div class="wrap drop" id="drop"><div class="sheet" id="sheet"></div></div>
+
+<style>
+table.t{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+table.t th{font-size:11px;font-weight:600;color:#4a5661;padding:1px 2px;text-align:center;white-space:nowrap}
+table.t th.g{font-size:11.5px;color:#14202b;font-weight:700;border-bottom:1.5px solid #14202b}
+table.t th.team div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.t th.team{font-size:16px;text-align:left;color:#14202b;font-weight:700;border-bottom:1.5px solid #14202b;padding-left:0}
+table.t td{padding:0 2px;height:var(--rh,19px);line-height:1.05;text-align:center;border-bottom:1px solid #e4e8e5;white-space:nowrap;font-size:12.5px}
+table.t tr:nth-child(even) td{background:#f5f7f5}
+table.t td.nm{text-align:left;font:500 13px/1.1 Barlow,Arial,sans-serif;letter-spacing:.1px;max-width:var(--nmw,165px);overflow:hidden;text-overflow:ellipsis}
+table.t tr.tot td.nm{font-weight:700}
+table.t td.no{text-align:right;color:#4a5661;width:22px}
+table.t td.l{border-left:1.5px solid #9aa59e}
+table.t td.eff,table.t td.b{font-weight:700}
+table.t tr.tot td{border-top:1.5px solid #14202b;border-bottom:1.5px solid #14202b;font-weight:700;background:#e9eee9;height:20px;font-size:13px}
+table.t tr.tot td.g1{background:#1e7b3c;color:#fff}table.t tr.tot td.g2{background:#b9e4c3}table.t tr.tot td.g3{background:#ffe37a}table.t tr.tot td.g4{background:#f6bcbc}table.t tr.tot td.g5{background:#c93a3a;color:#fff}
+table.t th.gh{cursor:pointer}
+table.t tr.st td{background:#fff;font-size:12px;height:calc(var(--rh,19px) - 2px);color:#2a3540}
+table.t tr.st td.nm{font-size:11.5px}
+
+td.ps{padding:0 1px;width:19px}th.sn{width:19px}td.ps span{width:14px;height:min(14px,calc(var(--rh,19px) - 4px));line-height:min(12px,calc(var(--rh,19px) - 6px));vertical-align:middle;font-size:10px;border:1px solid #14202b;display:inline-block;text-align:center;border-radius:1px}
+td.ps span.su{border-color:#9aa59e;color:transparent}
+td.ps span.set{border-radius:50%}
+td.ps span.no{border-color:transparent}
+.n{display:inline-block;min-width:20px;padding:0 2px;border-radius:3px;cursor:pointer}
+.z{color:#b6beb8}
+.c1{background:#1e7b3c;color:#fff}.c2{background:#b9e4c3}.c3{background:#ffe37a}.c4{background:#f6bcbc}.c5{background:#c93a3a;color:#fff}
+.sg{display:grid;grid-template-columns:62px 44px repeat(3,34px) 1fr;align-items:center;text-align:center}
+.sg span:first-child{text-align:left;padding-left:4px}
+table.t tr.sh td{background:#fff;font-size:11px;color:#4a5661;font-weight:600;height:16px;border-bottom:1px solid #9aa59e}
+table.t tr.sh td .oe{color:#c93a3a}
+table.t tr.stt td{font-weight:700;border-top:1px solid #9aa59e}
+.tp{color:#17803a;font-weight:700}.tn{color:#c62828;font-weight:700}.n.c1,.n.c5{color:#fff}
+.lib{font-size:10px;font-weight:700;color:#1f7a3e;margin-left:3px}
+.pv{font-size:11.5px;color:#4a5661}
+.pv .n{min-width:0;padding:0 3px;font-weight:600;color:#14202b}
+</style>
+
+<style>
+.low{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.box{border:1.5px solid #14202b;border-radius:6px;padding:6px 8px}
+.box h3{margin:0 0 4px;font-size:14px;font-weight:700}
+.box table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.box th{font-size:11px;color:#4a5661;font-weight:600;padding:1px 3px}
+.box td{text-align:center;padding:1px 3px;font-size:12.5px;border-top:1px solid #e4e8e5}
+.box td.k{text-align:left;font-size:12px}
+.rot{display:flex;flex-wrap:wrap;gap:2px 7px;font-size:10.5px;color:#4a5661;margin-top:5px}
+.rot span:first-child{margin-right:4px}
+.rot .n{min-width:0;color:#14202b;font-weight:600}
+.kp{margin-top:6px;font-size:13px;line-height:1.55}
+.kp .n{font-size:16px;font-weight:700;padding:0 4px}
+.kp small{color:#4a5661;font-size:11.5px}
+.foot{margin-top:8px;font-size:10px;color:#4a5661;display:flex;justify-content:space-between;gap:10px}
+.foot .lg i{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 6px}
+</style>
+
+<script src="lib/html2canvas.min.js"></script>
+<script src="../foglio/lib/jspdf.umd.min.js"></script>
+<script>
+/* Tabellino da .dvw — calcolo puro (node + browser) */
+const TAB = (() => {
+  const SECTION = /^\[3([A-Z\-]+)\]\s*$/;
+  function sections(text) {
+    const sec = {}; let cur = null;
+    for (const l of text.replace(/\r/g, '').split('\n')) {
+      const m = l.match(SECTION);
+      if (m) { cur = m[1]; sec[cur] = []; continue; }
+      if (cur && l.trim() !== '') sec[cur].push(l);
+    }
+    return sec;
+  }
+  const players = arr => (arr || []).map(l => {
+    const f = l.split(';');
+    return { num: parseInt(f[1], 10), surname: (f[9] || '').trim(), name: (f[10] || '').trim(),
+      libero: (f[12] || '').trim().toUpperCase() === 'L', role: parseInt(f[13], 10) || 0,
+      start: [f[3], f[4], f[5], f[6], f[7]].map(x => (x || '').trim()) };
+  }).filter(p => !isNaN(p.num));
+
+  function blank() {
+    return { pts: 0, bp: 0, err: 0,
+      sv: { tot: 0, err: 0, pt: 0 }, rc: { tot: 0, err: 0, pos: 0, prf: 0 },
+      at: { tot: 0, err: 0, mur: 0, pt: 0 }, bk: 0, errs: {} };
+  }
+
+  function compute(text) {
+    const sec = sections(text);
+    const teams = (sec.TEAMS || []).slice(0, 2).map(l => { const f = l.split(';'); return { code: f[0].trim(), name: (f[1] || '').trim(), sets: parseInt(f[2], 10) || 0, coach: (f[3] || '').trim(), assistant: (f[4] || '').trim() }; });
+    const m0 = ((sec.MATCH || [])[0] || '').split(';');
+    const more = ((sec.MORE || [])[0] || '').split(';');
+    const match = { date: m0[0] || '', time: m0[1] || '', season: m0[2] || '', league: m0[3] || '', phase: m0[4] || '', day: m0[6] || '', number: m0[7] || '', city: more[3] || '', hall: more[4] || '', scout: more[5] || '' };
+    const setRows = (sec.SET || []).map(l => l.split(';')).filter(f => /true/i.test(f[0]) && (f[4] || '').trim());
+    const sets = setRows.map(f => ({ partials: [f[1], f[2], f[3]].map(s => (s || '').replace(/\s/g, '')), final: f[4].replace(/\s/g, ''), dur: parseInt(f[5], 10) || 0 }));
+    const T = { '*': 0, a: 1 };
+    const pl = [players(sec['PLAYERS-H']), players(sec['PLAYERS-V'])];
+    const st = [{}, {}];               // stats per player number
+    pl.forEach((arr, t) => arr.forEach(p => { st[t][p.num] = blank(); }));
+    const nset = sets.length;
+    const mk = () => ({ ace: 0, att: 0, mu: 0, oe: 0, sv: { tot: 0, err: 0, pt: 0 }, rc: { tot: 0, err: 0, pos: 0, prf: 0 }, at: { tot: 0, err: 0, mur: 0, pt: 0 }, bk: 0, won: 0 });
+    const bySet = [[], []]; for (let s = 0; s < 5; s++) { bySet[0].push(mk()); bySet[1].push(mk()); }
+    const ph = () => ({ tot: 0, err: 0, mur: 0, pt: 0 });
+    const phase = [{ pos: ph(), neg: ph(), ctr: ph(), other: ph() }, { pos: ph(), neg: ph(), ctr: ph(), other: ph() }];
+    const phaseBySet = [[], []]; for (let s = 0; s < 5; s++) for (let t = 0; t < 2; t++) phaseBySet[t].push({ pos: ph(), neg: ph(), ctr: ph(), other: ph() });
+    const rot = [{}, {}]; for (let t = 0; t < 2; t++) for (let r = 1; r <= 6; r++) rot[t][r] = { won: 0, lost: 0, srv: 0, srvWon: 0, rec: 0, recWon: 0 };
+    const team = [{ serves: 0, bpPts: 0, recRallies: 0, cpPts: 0, cpPtsAll: 0, rallies: 0 }, { serves: 0, bpPts: 0, recRallies: 0, cpPts: 0, cpPtsAll: 0, rallies: 0 }];
+    const ins = [{}, {}];               // who entered from bench, per set
+    let rally = null; const warn = []; const setters = [[], []];
+    const newRally = () => ({ server: null, recQ: null, pending: null, acts: [] });
+    rally = newRally();
+    const get = (t, n) => (st[t][n] || (st[t][n] = blank()));
+    const addErr = (s, k) => { s.errs[k] = (s.errs[k] || 0) + 1; };
+    for (const line of (sec.SCOUT || [])) {
+      const f = line.split(';');
+      const c = (f[0] || '').trim();
+      const set = parseInt(f[8], 10) || 1;
+      const si = set - 1;
+      { const ms = c.match(/^([*a])P(\d\d)>LUp/); if (ms) { setters[T[ms[1]]][set - 1] = parseInt(ms[2], 10); continue; } }
+      if (/^[*a]c\d+:\d+/.test(c)) { const t = T[c[0]]; const m = c.match(/c(\d+):(\d+)/); (ins[t][set] = ins[t][set] || new Set()).add(parseInt(m[2], 10)); continue; }
+      if (/^[*a]p\d+:\d+/.test(c)) {
+        const w = T[c[0]], l = 1 - w;
+        const sv = rally.server;
+        const rotOf = t => parseInt(f[9 + t], 10);
+        for (let t = 0; t < 2; t++) {
+          const r = rotOf(t); if (!rot[t][r]) continue;
+          if (t === w) rot[t][r].won++; else rot[t][r].lost++;
+          if (sv !== null) { if (sv === t) { rot[t][r].srv++; if (w === t) rot[t][r].srvWon++; } else { rot[t][r].rec++; if (w === t) rot[t][r].recWon++; } }
+        }
+        bySet[w][si].won++;
+        if (sv !== null) {
+          if (sv === w) team[w].bpPts++;
+          else {
+            team[w].cpPtsAll++;
+            // sideout won with a reception made (not on serve error)
+            if (rally.recQ && rally.recQ !== '=') team[w].cpPts++;
+          }
+        }
+        // DataVolley credits every scoring action (S#, A#, B#) to the player, whoever the point line names
+        for (const a of rally.acts.filter(a => a.point)) {
+          const s = get(a.t, a.n); s.pts++; if (sv === a.t) s.bp++;
+          const b = bySet[a.t][si];
+          if (a.k === 'S') b.ace++; else if (a.k === 'A') b.att++; else if (a.k === 'B') b.mu++;
+          if (a.t !== w) warn.push({ set, score: c.slice(2), t: a.t, n: a.n, k: a.k, text: `${a.t === 0 ? 'casa' : 'ospiti'} n.${a.n} ${({ S: 'ace', A: 'attacco punto', B: 'muro punto' })[a.k]}, ma il punto è assegnato all'altra squadra` });
+        }
+        rally = newRally();
+        continue;
+      }
+      const m = c.match(/^([*a])(\d\d)([SREABDF])([A-Z]?)([#+!\-\/=])(.*)$/);
+      if (!m) continue;
+      const t = T[m[1]], n = parseInt(m[2], 10), k = m[3], q = m[5];
+      const s = get(t, n), b = bySet[t][si];
+      const act = { t, n, k, q, point: false };
+      if (rally.pending !== null && rally.pending !== t && k !== 'B') rally.pending = null; // opponent touched (block excluded)
+      switch (k) {
+        case 'S':
+          rally.server = t; team[t].serves++; s.sv.tot++; b.sv.tot++;
+          if (q === '#') { s.sv.pt++; b.sv.pt++; act.point = true; }
+          if (q === '=') { s.sv.err++; b.sv.err++; addErr(s, 'S='); }
+          break;
+        case 'R':
+          rally.recQ = q; rally.pending = t; team[t].recRallies++;
+          s.rc.tot++; b.rc.tot++;
+          if (q === '#' || q === '+') { s.rc.pos++; b.rc.pos++; }
+          if (q === '#') { s.rc.prf++; b.rc.prf++; }
+          if (q === '=') { s.rc.err++; b.rc.err++; addErr(s, 'R='); }
+          break;
+        case 'A': {
+          let p = 'ctr';
+          if (rally.pending === t) { p = (rally.recQ === '#' || rally.recQ === '+') ? 'pos' : (rally.recQ === '-' || rally.recQ === '!') ? 'neg' : 'other'; rally.pending = null; }
+          act.phase = p; act.flag = (f[2] || '').trim();
+          for (const o of [s.at, b.at, phase[t][p], phaseBySet[t][si][p]]) {
+            o.tot++; if (q === '#') o.pt++; if (q === '=') o.err++; if (q === '/') o.mur++;
+          }
+          if (q === '#') act.point = true;
+          if (q === '=') addErr(s, 'A='); if (q === '/') addErr(s, 'A/');
+          break;
+        }
+        case 'B':
+          if (q === '#') { s.bk++; b.bk++; act.point = true; }
+          if (q === '=') addErr(s, 'B=');
+          if (q === '/') addErr(s, 'B/');
+          break;
+        default:
+          if (q === '=') addErr(s, k + '=');
+      }
+      rally.acts.push(act);
+    }
+    // opponent errors = points won not by an own scoring action
+    bySet.forEach(arr => arr.forEach(b => { b.oe = b.won - b.ace - b.att - b.mu; }));
+    return { warn, setters, match, teams, sets, players: pl, stats: st, bySet: bySet.map(a => a.slice(0, nset)), phase, phaseBySet: phaseBySet.map(a => a.slice(0, nset)), rot, team, ins };
+  }
+  const eff = o => o.tot ? (o.pt - o.err - o.mur) / o.tot : null;
+  return { compute, eff, sections };
+})();
+if (typeof module !== 'undefined') module.exports = TAB;
+
+</script>
+<script>
+const SAMPLE = null;
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pct = (a, b) => b ? Math.ceil(100 * a / b - 0.5) : null;     // arrotonda come DataVolley (62,5 → 62)
+const effOf = o => o.tot ? pct(o.pt - o.err - o.mur, o.tot) : null;
+// fasce efficienza d'attacco (decise da Massi): <15 rosso scuro, 15-20 rosso chiaro, 20-25 giallo, 25-30 verde chiaro, ≥30 verde scuro
+const effBand = v => v === null ? 0 : v < 15 ? 5 : v < 20 ? 4 : v < 25 ? 3 : v < 30 ? 2 : 1;
+const MIN_ATT = 5;
+// fasce del girone: quinti delle prestazioni di squadra (una per squadra per partita)
+const GIR_DEFAULT = {"n": 41, "date": "06/12/2026", "q": {"rcPos": [42.614, 48.531, 53.789, 58.418], "rcPrf": [17.662, 22.124, 27.046, 30.916], "rcErr": [3.036, 4.237, 5.495, 8.099], "svErr": [11.529, 14.007, 16.845, 19.178], "svAce": [2.765, 3.688, 4.958, 6.86], "eff": [16.247, 20.988, 26.996, 31.849], "effPos": [21.414, 29.184, 39.246, 45.259], "effNeg": [4.13, 13.816, 22.603, 34.667], "effCtr": [8.929, 14.296, 21.039, 29.946], "ricPerCP": [1.648, 1.869, 1.965, 2.254], "batPerBP": [3.119, 3.712, 4.06, 5.156], "bkSet": [1.5, 2, 2.433, 3], "errSet": [5.5, 6.25, 7, 7.79]}};
+let GIR = GIR_DEFAULT;
+try { const g = JSON.parse(localStorage.getItem('tab:girone') || 'null'); if (g && g.q && g.n) GIR = g; } catch (e) {}
+const LOWER_BETTER = { rcErr: 1, svErr: 1, ricPerCP: 1, batPerBP: 1, errSet: 1 };
+function qBand(k, v) {
+  const q = GIR.q[k]; if (!q || v === null || v === undefined || !isFinite(v)) return 0;
+  if (LOWER_BETTER[k]) return v > q[3] ? 5 : v > q[2] ? 4 : v > q[1] ? 3 : v > q[0] ? 2 : 1;
+  return v < q[0] ? 5 : v < q[1] ? 4 : v < q[2] ? 3 : v < q[3] ? 2 : 1;
+}
+const gb = (t, k, v) => autoOn(t) ? qBand(k, v) : 0;
+const rate = (a, b) => b ? 100 * a / b : null;
+function teamObs(X, t) {
+  const o = 1 - t, nset = X.sets.length;
+  const P = X.players[t].reduce((a, p) => { const s = X.stats[t][p.num]; a.pts += s.pts; a.bp += s.bp; return a; }, { pts: 0, bp: 0 });
+  const sum = k => X.bySet[t].reduce((a, b) => { for (const f in b[k]) a[f] = (a[f] || 0) + b[k][f]; return a; }, {});
+  const sv = sum('sv'), rc = sum('rc');
+  const e = x => x.tot ? 100 * (x.pt - x.err - x.mur) / x.tot : null, ph = X.phase[t], cp = P.pts - P.bp;
+  return { rcPos: rate(rc.pos, rc.tot), rcPrf: rate(rc.prf, rc.tot), rcErr: rate(rc.err, rc.tot), svErr: rate(sv.err, sv.tot), svAce: rate(sv.pt, sv.tot),
+    eff: e(X.bySet[t].reduce((a, b) => { a.tot += b.at.tot; a.pt += b.at.pt; a.err += b.at.err; a.mur += b.at.mur; return a; }, { tot: 0, pt: 0, err: 0, mur: 0 })),
+    effPos: e(ph.pos), effNeg: e(ph.neg), effCtr: e(ph.ctr), ricPerCP: cp ? rc.tot / cp : null, batPerBP: P.bp ? sv.tot / P.bp : null,
+    bkSet: X.bySet[t].reduce((a, b) => a + b.bk, 0) / nset, errSet: X.bySet[o].reduce((a, b) => a + b.oe, 0) / nset };
+}
+function buildGirone(texts) {
+  const games = {};
+  for (const text of texts) {
+    let X; try { X = TAB.compute(text); } catch (e) { continue; }
+    const ok = X.sets.length >= 3 && X.sets.every((x, i) => { const [a, b] = x.final.split('-').map(Number); return Math.abs(a - b) >= 2 && Math.max(a, b) >= (i === 4 ? 15 : 25); });
+    if (!ok) continue;                                   // scout incompleto
+    const sec = TAB.sections(text);
+    const nm = k => (((sec.DATAVOLLEYSCOUT || []).find(l => l.startsWith(k)) || '').split(':')[1] || '').trim();
+    const corrected = nm('LASTCHANGE-NAM') && nm('LASTCHANGE-NAM') !== nm('GENERATOR-NAM') ? 1 : 0;
+    // stessa partita = stessi punteggi dei set (i file dei due scoutman hanno nomi e date scritti diversi)
+    const k = X.sets.map(x => x.final.split('-').map(Number).sort((a, b) => a - b).join('-')).join(' ');
+    const c = { X, corrected, rows: (sec.SCOUT || []).length };
+    const cur = games[k];
+    if (!cur || c.corrected > cur.corrected || (c.corrected === cur.corrected && c.rows > cur.rows)) games[k] = c;
+  }
+  const obs = []; for (const g of Object.values(games)) for (const t of [0, 1]) obs.push(teamObs(g.X, t));
+  const q = {};
+  for (const k of Object.keys(GIR_DEFAULT.q)) {
+    const v = obs.map(o => o[k]).filter(x => x !== null && isFinite(x)).sort((a, b) => a - b);
+    if (v.length < 10) continue;
+    q[k] = [0.2, 0.4, 0.6, 0.8].map(p => { const i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); });
+  }
+  const d = new Date();
+  return { n: Object.keys(games).length, date: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(), q };
+}
+let R = null, key = '', manual = {}, autoTeam = 0, ours = -1;
+
+function load(text) {
+  R = TAB.compute(text);
+  const m = R.match;
+  key = 'tab:' + m.number + ':' + m.date;
+  try { manual = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { manual = {}; }
+  ours = R.teams.findIndex(t => /garlasco/i.test(t.name));
+  const sel = $('auto');
+  sel.innerHTML = R.teams.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('') + '<option value="2">Entrambe</option><option value="-1">Nessuna</option>';
+  autoTeam = ours >= 0 ? ours : 0; sel.value = String(autoTeam);
+  render();
+  $('pdf').hidden = false;
+  const w = R.warn.map(x => { const pl = R.players[x.t].find(q => q.num === x.n); return `Set ${x.set} sul ${esc(x.score.replace(':', '-'))}: ${({ S: 'ace', A: 'attacco punto', B: 'muro punto' })[x.k]} di ${esc(pl ? pl.surname : 'n.' + x.n)} (${esc(R.teams[x.t].name)}), ma il punto è dato all'altra squadra. Il tabellino conta il punto al giocatore come DataVolley; rotazioni e punteggio seguono il punto assegnato.`; });
+  $('msg').innerHTML = w.length ? '<span class="warn">Da controllare nello scout:</span> ' + w.join(' ') : 'Numeri calcolati dal .dvw. Tocca un numero per colorarlo; tocca «Punti», «Battuta», «Ricezione», «Attacco» o «Muro» per colorare tutto il totale squadra. I colori restano su questo dispositivo.';
+}
+
+// a number cell: id identifies it for manual colours, band = automatic colour (0 none)
+function N(id, val, band = 0, txt, cls = '') {
+  const show = txt !== undefined ? txt : (val === null || val === 0 || val === undefined ? '.' : String(val));
+  const m = manual[id];
+  const c = m !== undefined ? m : band;
+  return `<span class="n${cls ? ' ' + cls : ''}${show === '.' ? ' z' : ''}${c ? ' c' + c : ''}" data-id="${esc(id)}" data-a="${band}">${esc(show)}</span>`;
+}
+const P = (id, a, b, band) => { const v = pct(a, b); return N(id, v, band, v === null ? '.' : v + '%'); };
+const sgn = v => v > 0 ? '+' + v : v < 0 ? String(v) : '.';
+const autoOn = t => autoTeam === 2 || autoTeam === t;
+
+function effCell(id, o, t) {
+  const v = effOf(o);
+  const band = autoOn(t) && o.tot >= MIN_ATT ? effBand(v) : 0;
+  return N(id, v, band, v === null ? '.' : v + '%');
+}
+
+function head(t, nset) {
+  const setH = Array.from({ length: nset }, (_, i) => `<th class="sn">${i + 1}</th>`).join('');
+  const g = (k, lab, n) => `<th class="g gh" colspan="${n}" data-grp="t${t}g${k}" title="Tocca per colorare tutto il totale squadra">${lab}</th>`;
+  const nmw = 150 - Math.max(0, nset - 3) * 22;
+  return `<thead><tr><th class="team" colspan="${2 + nset}"><div style="max-width:${nmw + 26 + nset * 19}px">${esc(R.teams[t].name)}</div></th>${g('P', 'Punti', 3)}${g('S', 'Battuta', 3)}${g('R', 'Ricezione', 4)}${g('A', 'Attacco', 6)}${g('M', 'Muro', 1)}</tr>
+  <tr><th></th><th style="text-align:right">Set</th>${setH}<th>Tot</th><th>BP</th><th>V-P</th><th>Tot</th><th>Err</th><th>Pt</th><th>Tot</th><th>Err</th><th>Pos%</th><th>Prf%</th><th>Tot</th><th>Err</th><th>Mur</th><th>Pt</th><th>Pt%</th><th>Eff%</th><th>Pt</th></tr></thead>`;
+}
+
+function teamTable(t) {
+  const nset = R.sets.length, pre = 't' + t, theirs = ours >= 0 && t !== ours;
+  const errs = s => ['S=', 'R=', 'A=', 'A/'].reduce((a, k) => a + (s.errs[k] || 0), 0);
+  const tot = { pts: 0, bp: 0, vp: 0 };
+  const rows = R.players[t].slice().sort((a, b) => a.num - b.num).map(p => {
+    const s = R.stats[t][p.num]; const id = pre + 'p' + p.num;
+    const vp = s.pts - errs(s); tot.pts += s.pts; tot.bp += s.bp; tot.vp += vp;
+    const played = p.start.slice(0, nset).some(x => x) || s.sv.tot || s.rc.tot || s.at.tot;
+    const pos = p.start.slice(0, nset).map((x, i) => {
+      if (/^\d$/.test(x)) return `<span class="${R.setters[t][i] === p.num ? 'set' : ''}">${x}</span>`;
+      if (x === '*') return '<span class="su">·</span>';
+      return '<span class="no"></span>';
+    }).map(x => `<td class="ps">${x}</td>`).join('');
+    return `<tr class="${played ? '' : 'dim'}"><td class="no">${p.num}</td><td class="nm" title="${esc(p.surname + ' ' + p.name)}">${esc(nice(p.surname))} ${esc(p.name ? p.name[0].toUpperCase() + '.' : '')}${p.libero ? '<span class="lib">L</span>' : ''}</td>${pos}
+      <td class="l b">${N(id + 'pt', s.pts)}</td><td>${N(id + 'bp', s.bp)}</td><td>${N(id + 'vp', vp, 0, played ? (vp ? sgn(vp) : '0') : '.', autoOn(t) ? (vp > 0 ? 'tp' : vp < 0 ? 'tn' : '') : '')}</td>
+      <td class="l">${N(id + 'st', s.sv.tot)}</td><td>${N(id + 'se', s.sv.err)}</td><td>${N(id + 'sp', s.sv.pt)}</td>
+      <td class="l">${N(id + 'rt', s.rc.tot)}</td><td>${N(id + 're', s.rc.err)}</td><td>${P(id + 'rp', s.rc.pos, s.rc.tot)}</td><td>${P(id + 'rf', s.rc.prf, s.rc.tot)}</td>
+      <td class="l">${N(id + 'at', s.at.tot)}</td><td>${N(id + 'ae', s.at.err)}</td><td>${N(id + 'am', s.at.mur)}</td><td>${N(id + 'ap', s.at.pt)}</td><td>${P(id + 'a%', s.at.pt, s.at.tot)}</td><td class="eff">${effCell(id + 'ef', s.at, t)}</td>
+      <td class="l">${N(id + 'bk', s.bk)}</td></tr>`;
+  }).join('');
+  const sum = k => R.bySet[t].reduce((a, b) => { for (const f in b[k]) a[f] = (a[f] || 0) + b[k][f]; return a; }, {});
+  const sv = sum('sv'), rc = sum('rc'), at = sum('at'), bk = R.bySet[t].reduce((a, b) => a + b.bk, 0), id = pre + 'T';
+  const G = k => { const v = manual['t' + t + 'g' + k]; return v ? ' g' + v : ''; };
+  const totRow = `<tr class="tot"><td></td><td class="nm">Totale squadra</td>${'<td></td>'.repeat(nset)}
+    <td class="l${G('P')}">${N(id + 'pt', tot.pts)}</td><td class="${G('P')}">${N(id + 'bp', tot.bp)}</td><td class="${G('P')}">${N(id + 'vp', tot.vp, 0, sgn(tot.vp))}</td>
+    <td class="l${G('S')}">${N(id + 'st', sv.tot)}</td><td class="${G('S')}">${N(id + 'se', sv.err, gb(t, 'svErr', rate(sv.err, sv.tot)))}</td><td class="${G('S')}">${N(id + 'sp', sv.pt, gb(t, 'svAce', rate(sv.pt, sv.tot)))}</td>
+    <td class="l${G('R')}">${N(id + 'rt', rc.tot)}</td><td class="${G('R')}">${N(id + 're', rc.err, gb(t, 'rcErr', rate(rc.err, rc.tot)))}</td><td class="${G('R')}">${P(id + 'rp', rc.pos, rc.tot, gb(t, 'rcPos', rate(rc.pos, rc.tot)))}</td><td class="${G('R')}">${P(id + 'rf', rc.prf, rc.tot, gb(t, 'rcPrf', rate(rc.prf, rc.tot)))}</td>
+    <td class="l${G('A')}">${N(id + 'at', at.tot)}</td><td class="${G('A')}">${N(id + 'ae', at.err)}</td><td class="${G('A')}">${N(id + 'am', at.mur)}</td><td class="${G('A')}">${N(id + 'ap', at.pt)}</td><td class="${G('A')}">${P(id + 'a%', at.pt, at.tot)}</td><td class="eff${G('A')}">${effCell(id + 'ef', at, t)}</td>
+    <td class="l${G('M')}">${N(id + 'bk', bk, gb(t, 'bkSet', bk / nset))}</td></tr>`;
+  const setRows = R.bySet[t].map((b, i) => {
+    const id = pre + 's' + (i + 1); const f = R.sets[i].final.split('-'); const sc = t === 0 ? f[0] + '-' + f[1] : f[1] + '-' + f[0];
+    return `<tr class="st"><td class="pv" colspan="${2 + nset}"><div class="sg"><span>Set ${i + 1}</span><span>${esc(sc)}</span><span>${N(id + 'bt', b.ace)}</span><span>${N(id + 'aa', b.att)}</span><span>${N(id + 'mu', b.mu)}</span><span class="${theirs ? 'oe' : ''}">${N(id + 'oe', b.oe)}</span></div></td>
+      <td class="l"></td><td></td><td></td>
+      <td class="l">${N(id + 'st', b.sv.tot)}</td><td>${N(id + 'se', b.sv.err)}</td><td>${N(id + 'sp', b.sv.pt)}</td>
+      <td class="l">${N(id + 'rt', b.rc.tot)}</td><td>${N(id + 're', b.rc.err)}</td><td>${P(id + 'rp', b.rc.pos, b.rc.tot)}</td><td>${P(id + 'rf', b.rc.prf, b.rc.tot)}</td>
+      <td class="l">${N(id + 'at', b.at.tot)}</td><td>${N(id + 'ae', b.at.err)}</td><td>${N(id + 'am', b.at.mur)}</td><td>${N(id + 'ap', b.at.pt)}</td><td>${P(id + 'a%', b.at.pt, b.at.tot)}</td><td class="eff">${effCell(id + 'ef', b.at, t)}</td>
+      <td class="l">${N(id + 'bk', b.bk)}</td></tr>`;
+  }).join('');
+  const so = R.bySet[t].reduce((a, b) => { a.ace += b.ace; a.att += b.att; a.mu += b.mu; a.oe += b.oe; return a; }, { ace: 0, att: 0, mu: 0, oe: 0 });
+  const setHead = `<tr class="sh"><td class="pv" colspan="${2 + nset}"><div class="sg"><span>Punti vinti</span><span></span><span>Bat</span><span>Att</span><span>Mu</span><span class="${theirs ? 'oe' : ''}">${theirs ? 'Nostri err.' : 'Err. avv.'}</span></div></td><td class="l" colspan="3"></td><td class="l" colspan="3"></td><td class="l" colspan="4"></td><td class="l" colspan="6"></td><td class="l"></td></tr>`;
+  const setTot = `<tr class="st stt"><td class="pv" colspan="${2 + nset}"><div class="sg"><span>Partita</span><span></span><span>${N(pre + 'Sbt', so.ace)}</span><span>${N(pre + 'Saa', so.att)}</span><span>${N(pre + 'Smu', so.mu)}</span><span class="${theirs ? 'oe' : ''}">${N(pre + 'Soe', so.oe, gb(1 - t, 'errSet', so.oe / nset))}</span></div></td><td class="l" colspan="3"></td><td class="l" colspan="3"></td><td class="l" colspan="4"></td><td class="l" colspan="6"></td><td class="l"></td></tr>`;
+  return `<table class="t" style="--nmw:${150 - Math.max(0, nset - 3) * 22}px">${head(t, nset)}<tbody>${rows}${totRow}${setHead}${setRows}${setTot}</tbody></table>`;
+}
+
+function lowBox(t) {
+  const pre = 't' + t + 'x';
+  const tp = R.players[t].reduce((a, p) => { const s = R.stats[t][p.num]; a.pts += s.pts; a.bp += s.bp; a.rc += s.rc.tot; a.sv += s.sv.tot; return a; }, { pts: 0, bp: 0, rc: 0, sv: 0 });
+  const cp = tp.pts - tp.bp;
+  const ogni = (a, b) => b ? (a / b).toFixed(2).replace('.', ',') : '–';
+  const rot = [1, 6, 5, 4, 3, 2].map(r => { const o = R.rot[t][r]; const d = o.won - o.lost; return `<span>P${r} ${N(pre + 'r' + r, d, 0, sgn(d))}</span>`; }).join('');
+  const PK = { pos: 'effPos', neg: 'effNeg', ctr: 'effCtr' };
+  const ph = (k, lab) => { const o = R.phase[t][k]; const id = pre + k; return `<tr><td class="k">${lab}</td><td>${N(id + 't', o.tot)}</td><td>${N(id + 'e', o.err)}</td><td>${N(id + 'm', o.mur)}</td><td>${N(id + 'p', o.pt)}</td><td>${P(id + '%', o.pt, o.tot)}</td><td><b>${N(id + 'f', effOf(o), o.tot >= MIN_ATT ? gb(t, PK[k], o.tot ? 100 * (o.pt - o.err - o.mur) / o.tot : null) : 0, effOf(o) === null ? '.' : effOf(o) + '%')}</b></td></tr>`; };
+  return `<div class="box"><h3>${esc(R.teams[t].name)}</h3>
+    <table><tr><th></th><th>Tot</th><th>Err</th><th>Mur</th><th>Pt</th><th>Pt%</th><th>Eff%</th></tr>
+    ${ph('pos', '1° attacco dopo ric. positiva (#+)')}${ph('neg', '1° attacco dopo ric. negativa (−!)')}${ph('ctr', 'Contrattacco')}</table>
+    <div class="kp"><div>In ricezione: 1 pt ogni ${N(pre + 'kcp', 1, gb(t, 'ricPerCP', cp ? tp.rc / cp : null), ogni(tp.rc, cp))} ricez. <small>(${tp.rc} r / ${cp} CP)</small></div><div>In battuta: 1 bp ogni ${N(pre + 'kbp', 1, gb(t, 'batPerBP', tp.bp ? tp.sv / tp.bp : null), ogni(tp.sv, tp.bp))} battute <small>(${tp.sv} b / ${tp.bp} BP)</small></div></div>
+    <div class="rot"><span>Punti in diff. per rotazione</span>${rot}</div></div>`;
+}
+
+// «MIRANDA DAUDINOT» → «Miranda Daudinot», «D'ANGELO» → «D'Angelo»
+const nice = s => String(s || '').toLowerCase().replace(/(^|[\s'\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+// rows as tall as the A4 page allows (19px), shorter only when the match needs it (14 players, 5 sets)
+function fit() {
+  const sh = $('sheet');
+  for (let rh = 19; rh >= 14; rh--) {
+    sh.style.setProperty('--rh', rh + 'px');
+    const f = sh.querySelector('.foot');
+    if (f.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + 14 <= 1123) break;
+  }
+}
+
+function render() {
+  const m = R.match, S = R.sets;
+  const dur = S.reduce((a, s) => a + s.dur, 0);
+  const tot = [0, 1].map(t => S.reduce((a, s) => a + (parseInt(s.final.split('-')[t], 10) || 0), 0));
+  const hm = mins => Math.floor(mins / 60) + '.' + String(mins % 60).padStart(2, '0');
+  const sets = R.teams.map(t => t.sets);
+  const day = parseInt(m.day, 10);
+  $('sheet').innerHTML = `<div class="hd"><div class="meta">${esc(m.league)}${day ? ' · Giornata ' + day : ''} · ${esc(m.date)} ore ${esc(m.time.slice(0, 5))}${m.city ? ' · ' + esc(m.city) : ''}${m.hall ? ', ' + esc(m.hall) : ''}${m.number ? ' · gara ' + esc(m.number) : ''} · durata ${hm(dur)}</div>
+    <div class="sc"><div class="mt">${esc(R.teams[0].name)}<b>${sets[0]} – ${sets[1]}</b>${esc(R.teams[1].name)}</div>
+    <div class="ps">${S.map(x => `<span>${esc(x.final)}</span>`).join('')}<small>(${tot[0]}-${tot[1]})</small></div></div></div>
+    ${teamTable(0)}${teamTable(1)}
+    <div class="low">${lowBox(0)}${lowBox(1)}</div>
+    <div class="foot"><span class="lg">Eff% = (Pt − Err − Mur) / Tot · colore automatico da ${MIN_ATT} attacchi: <i class="c5"></i>&lt;15 <i class="c4"></i>15–20 <i class="c3"></i>20–25 <i class="c2"></i>25–30 <i class="c1"></i>≥30 · altri colori automatici: quinti del girone (${GIR.n} partite, agg. ${esc(GIR.date)})</span><span>BP = punti in battuta · V-P = punti − errori (battuta, ricezione, attacco, murate) · □ entrato · ○ palleggiatore iniziale</span></div>`;
+  fit();
+}
+
+$('sheet').addEventListener('click', e => {
+  const gh = e.target.closest('th.gh');
+  if (gh && R) { const k = gh.dataset.grp; manual[k] = ((manual[k] || 0) + 1) % 6; if (!manual[k]) delete manual[k]; try { localStorage.setItem(key, JSON.stringify(manual)); } catch (err) {} render(); return; }
+  const el = e.target.closest('.n'); if (!el || !R) return;
+  const id = el.dataset.id;
+  const cur = manual[id] !== undefined ? manual[id] : +el.dataset.a;
+  const next = (cur + 1) % 6;            // nessuno → verde scuro → verde chiaro → giallo → rosso chiaro → rosso scuro → nessuno
+  if (next === +el.dataset.a) delete manual[id]; else manual[id] = next;
+  el.className = el.className.replace(/\s?c\d/g, '') + (next ? ' c' + next : '');
+  try { localStorage.setItem(key, JSON.stringify(manual)); } catch (err) {}
+});
+$('clr').addEventListener('click', () => { if (!R) return; manual = {}; try { localStorage.removeItem(key); } catch (e) {} render(); });
+$('auto').addEventListener('change', e => { autoTeam = +e.target.value; render(); });
+
+function readFile(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => { try { load(fr.result); try { localStorage.setItem('tab:last', fr.result); } catch (e) {} } catch (err) { $('msg').innerHTML = '<span class="warn">Non riesco a leggere questo file:</span> ' + esc(err.message); } };
+  fr.readAsText(file, 'windows-1252');
+}
+// iPad / iPhone: Safari non sceglie cartelle e rende grigi i file .dvw se c'è il filtro sull'estensione
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (IOS) { $('f').removeAttribute('accept'); $('g').removeAttribute('webkitdirectory'); }
+$('f').addEventListener('change', e => readFile(e.target.files[0]));
+const dz = $('drop');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('on'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('on'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('on'); const fs = [...e.dataTransfer.files]; if (fs.length > 1) readGirone(fs); else readFile(fs[0]); });
+function readGirone(list) {
+  const files = [...list].filter(f => /\.dvw$/i.test(f.name));
+  if (!files.length) { $('msg').textContent = 'Nella cartella non ci sono file .dvw.'; return; }
+  $('msg').textContent = 'Leggo ' + files.length + ' scout del girone…';
+  Promise.all(files.map(f => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsText(f, 'windows-1252'); }))).then(texts => {
+    const g = buildGirone(texts);
+    if (g.n < 5 || Object.keys(g.q).length < Object.keys(GIR_DEFAULT.q).length) { $('msg').textContent = 'Troppo poche partite valide (' + g.n + '): fasce del girone non cambiate.'; return; }
+    GIR = g; try { localStorage.setItem('tab:girone', JSON.stringify(g)); } catch (e) {}
+    $('msg').textContent = 'Fasce del girone aggiornate: ' + g.n + ' partite (doppioni e scout incompleti esclusi).';
+    if (R) render();
+  });
+}
+$('g').addEventListener('change', e => readGirone(e.target.files));
+
+let dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+$('pdf').addEventListener('click', async () => {
+  const b = $('pdf'); const old = b.textContent;
+  if (!window.html2canvas || !window.jspdf) { $('msg').textContent = 'Le librerie per il PDF non si sono caricate: ricarica la pagina.'; return; }
+  b.disabled = true; b.textContent = 'Preparo il PDF…';
+  try {
+    await document.fonts.ready; fit();
+    const node = $('sheet');
+    const canvas = await html2canvas(node, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    let w = 210, h = canvas.height * w / canvas.width;
+    if (h > 297) { h = 297; w = canvas.width * h / canvas.height; }
+    doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w) / 2, 0, w, h);
+    const blob = doc.output('blob');
+    const name = ('Tabellino ' + R.teams[0].name + ' - ' + R.teams[1].name).replace(/[^\p{L}\d .\-_]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
+    if (dl) { await dl.save({ filename: name, data: blob }); $('msg').textContent = 'PDF pronto: ' + name; }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+  } catch (err) {
+    $('msg').textContent = err && err.code === 'declined' ? 'Salvataggio annullato.' : 'PDF non salvato: ' + (err && (err.message || err.code) || err);
+  } finally { b.disabled = false; b.textContent = old; }
+});
+
+// apre l'ultima partita caricata su questo dispositivo, se no l'esempio (su claude.ai) o il foglio vuoto (nell'app)
+let start = null; try { start = localStorage.getItem('tab:last'); } catch (e) {}
+if (start || SAMPLE) load(start || SAMPLE);
+else $('sheet').innerHTML = '<div style="padding:200px 40px;text-align:center;font-size:20px;color:#4a5661">Carica il .dvw della partita con «Carica .dvw»<br><small style="font-size:15px">Il foglio si prepara da solo; poi tocchi i numeri per colorarli e scarichi il PDF.</small></div>';
+if (document.fonts) document.fonts.ready.then(() => { if (R) fit(); });
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});</script>
+</body>
+</html>

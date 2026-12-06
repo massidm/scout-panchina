@@ -25,11 +25,14 @@ else:
     pre = pre.replace('</head>', head + '</head>', 1)
     brand = '<div class="brand"><i aria-hidden="true"></i>Foglio gara'
     assert brand in pre
-    pre = pre.replace(brand, '<a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>\n  ' + brand, 1)
+    pre = pre.replace(brand, '<a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>\n  '
+                      '<a class="toTab" href="../tabellino/" title="Tabellino post gara dal .dvw">POST GARA</a>\n  ' + brand, 1)
     # the way back to the bench scout: big, filled, always in the sticky bar
     css = ('.toScout { display: inline-flex; align-items: center; gap: 6px; background: #3E7D14; color: #fff !important; text-decoration: none;'
            ' font-weight: 800; font-size: 16px; letter-spacing: .04em; padding: 10px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }'
-           ' .toScout:active { transform: translateY(1px); } @media (max-width: 480px) { .toScout { flex-basis: 100%; justify-content: center; } }')
+           ' .toScout:active { transform: translateY(1px); } @media (max-width: 480px) { .toScout { flex-basis: 100%; justify-content: center; } }'
+           ' .toTab { display: inline-flex; align-items: center; color: #3E7D14 !important; text-decoration: none; font-weight: 800; font-size: 15px;'
+           ' letter-spacing: .04em; padding: 9px 14px; border-radius: 10px; border: 2px solid #3E7D14; background: #fff; }')
     i = pre.rindex('</style>'); pre = pre[:i] + css + '\n' + pre[i:]
     post = post.replace('</body>', "<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});</script>\n</body>", 1)
     html = pre + body + post

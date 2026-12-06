@@ -315,11 +315,12 @@ input.needs { border-color: var(--warn) !important; }
   .insTab tr.hi td.l, .insTab td.hi { color: var(--ok); font-weight: 700; } .insTab tr.lo td.l, .insTab td.lo { color: var(--err); font-weight: 700; }
   .insTab tr.tot td { color: var(--muted); font-weight: 400; }
   .insFoot { margin: 0; font-size: 11px; color: var(--muted); }
-.toScout { display: inline-flex; align-items: center; gap: 6px; background: #3E7D14; color: #fff !important; text-decoration: none; font-weight: 800; font-size: 16px; letter-spacing: .04em; padding: 10px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.25); } .toScout:active { transform: translateY(1px); } @media (max-width: 480px) { .toScout { flex-basis: 100%; justify-content: center; } }
+.toScout { display: inline-flex; align-items: center; gap: 6px; background: #3E7D14; color: #fff !important; text-decoration: none; font-weight: 800; font-size: 16px; letter-spacing: .04em; padding: 10px 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.25); } .toScout:active { transform: translateY(1px); } @media (max-width: 480px) { .toScout { flex-basis: 100%; justify-content: center; } } .toTab { display: inline-flex; align-items: center; color: #3E7D14 !important; text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: .04em; padding: 9px 14px; border-radius: 10px; border: 2px solid #3E7D14; background: #fff; }
 </style>
 
 <header class="bar">
   <a class="toScout" href="../" id="toScout" title="Torna allo scout da panchina"><span aria-hidden="true">◀</span> SCOUT</a>
+  <a class="toTab" href="../tabellino/" title="Tabellino post gara dal .dvw">POST GARA</a>
   <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v79</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>

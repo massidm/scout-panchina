@@ -1,13 +1,15 @@
 /* Service worker: l'app funziona senza rete.
-   Pagine (scout e foglio gara): prima prova la rete (max 3 s) per prendere gli aggiornamenti, altrimenti la copia salvata.
+   Pagine (scout, foglio gara, tabellino post gara): prima prova la rete (max 3 s) per prendere gli aggiornamenti, altrimenti la copia salvata.
    Font, icone, librerie del PDF: copia salvata. Cambiare VERSION a ogni rilascio. */
-const VERSION = 'app-v1.5.5-2026-12-04';
+const VERSION = 'app-v1.6.0-2026-12-06';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/favicon-32.png',
   'fonts/Barlow-400.woff2', 'fonts/Barlow-500.woff2', 'fonts/Barlow-600.woff2', 'fonts/Barlow-700.woff2',
   'fonts/BarlowCondensed-500.woff2', 'fonts/BarlowCondensed-600.woff2', 'fonts/BarlowCondensed-700.woff2',
-  'foglio/', 'foglio/lib/jspdf.umd.min.js', 'foglio/lib/svg2pdf.umd.min.js'
+  'fonts/BarlowSemiCondensed-400.woff2', 'fonts/BarlowSemiCondensed-500.woff2', 'fonts/BarlowSemiCondensed-600.woff2', 'fonts/BarlowSemiCondensed-700.woff2',
+  'foglio/', 'foglio/lib/jspdf.umd.min.js', 'foglio/lib/svg2pdf.umd.min.js',
+  'tabellino/', 'tabellino/lib/html2canvas.min.js'
 ];
 
 self.addEventListener('install', e => {
