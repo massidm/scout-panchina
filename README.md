@@ -15,8 +15,16 @@ Nella stessa app c'è il foglio gara (`foglio/`): report sugli avversari con PDF
 - I fogli stanno nella memoria dell'app: "Esporta tutto" fa una copia completa (fogli, difese base, Campionato) che si reimporta con "Importa".
 - Sorgenti in `foglio/src/`; `python3 foglio/build.py` ricostruisce `foglio/index.html` (librerie PDF locali in `foglio/lib/`, uso senza rete). `python3 foglio/build.py --claude` produce la versione per claude.ai.
 
+## Tabellino post gara (dalla v1.6)
+Il tabellino stile DataVolley costruito dal .dvw della partita (`tabellino/`), con le colonne di efficienza d'attacco e i colori per la squadra. Dallo scout: "Post gara" in alto; dal tabellino: "◀ SCOUT".
+- "Carica .dvw": il foglio A4 si prepara da solo e resta aperto alla volta successiva. Su iPad il .dvw si sceglie dai file (niente filtro sull'estensione).
+- Colori automatici: efficienza d'attacco con fasce fisse (<15, 15–20, 20–25, 25–30, ≥30); ricezione, battuta, muri, attacco per fase, riepilogo e "Nostri err." con i quinti del girone. Tocca un numero per cambiarne il colore; tocca "Battuta", "Ricezione"… per colorare tutto il totale squadra.
+- "Aggiorna girone": cartella "scout campionato" (su Mac) per ricalcolare i quinti; doppioni e scout incompleti esclusi.
+- "Scarica PDF": A4 pronto da mandare alla squadra.
+- Sorgenti in `tabellino/src/` (calcolo in `core.js`, verificato contro i tabellini DataVolley); `python3 tabellino/build.py` ricostruisce `tabellino/index.html`, `python3 tabellino/build.py --claude partita.dvw` la versione per claude.ai.
+
 ## File
 - `index.html` — lo scout (unico file, motore incluso)
 - `sw.js` — copia per l'uso senza rete; cambiare `VERSION` a ogni rilascio
 - `manifest.webmanifest`, `icons/` — icona e nome sulla schermata Home
-- `fonts/` — Barlow e Barlow Condensed (SIL Open Font License)
+- `fonts/` — Barlow, Barlow Condensed e Barlow Semi Condensed (SIL Open Font License)

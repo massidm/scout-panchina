@@ -609,7 +609,7 @@ const VLABEL = {
 };
 const VCLASS = {'#':'v-k','+':'v-p','-':'v-n','/':'v-b','=':'v-e'};
 const TEAM = 'GARLASCO';
-const APP_VERSION = '1.5.5 · 04/12/2026';
+const APP_VERSION = '1.6.0 · 06/12/2026';
 
 const DEFAULT_ROSTER = [
   [15,'Giulio De Benedittis','P'],[6,'Francesco Tarditi','P'],[28,'Francesco Tuis','O'],
@@ -704,7 +704,7 @@ function render(){
   <header class="top">
     <span class="brand">Scout panchina</span>
     <span class="match-name">${m? esc((m.example?'ESEMPIO · ':'')+TEAM+' – '+m.opp.toUpperCase()+' · '+fmtDate(m.date)) : 'Nessuna partita aperta'}${storageOk?'':' · <b style="color:var(--bad)">salvataggio non disponibile: esporta i dati a fine set</b>'}</span>
-    <nav class="tabs">${tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${ui.tab===k}">${l}</button>`).join('')}<a class="tablink" href="foglio/">Foglio gara</a></nav>
+    <nav class="tabs">${tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${ui.tab===k}">${l}</button>`).join('')}<a class="tablink" href="foglio/">Foglio gara</a><a class="tablink" href="tabellino/">Post gara</a></nav>
   </header>
   ${ui.tab==='partita'? viewPartita() : ui.tab==='timeout'? viewTimeout() : ui.tab==='tabellino'? viewTabellino() : viewGestione()}
   ${ui.modal? modal() : ''}`;
