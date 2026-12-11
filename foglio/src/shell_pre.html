@@ -160,6 +160,7 @@ details.card > *:not(summary) + * { margin-top: 10px; }
 .ins { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .ins.weak { border-left-color: var(--warn); }
 .ins small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.insWho { margin: 2px 0 4px; font-size: 12px; font-weight: 700; font-style: italic; color: var(--warn); }
 .ins p { margin: 0; font-size: 14px; }
 .insBtns { display: flex; gap: 6px; flex-wrap: wrap; }
 .vlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
@@ -318,7 +319,7 @@ input.needs { border-color: var(--warn) !important; }
 </style>
 
 <header class="bar">
-  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v79</small></div>
+  <div class="brand"><i aria-hidden="true"></i>Foglio gara <small style="font-weight:500;opacity:.55;font-size:11px;margin-left:4px">v80</small></div>
   <select id="sheetSel" aria-label="Apri un foglio"></select>
   <button class="btn small ghost" id="newSheet" type="button">Nuovo</button>
   <button class="btn small ghost" id="dupSheet" type="button" title="Copia note, chiamate e posizioni, per il ritorno">Duplica</button>

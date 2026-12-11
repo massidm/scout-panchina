@@ -961,7 +961,25 @@
     }
     if (A.dump?.n >= 3) add('dump', 'Palleggio', `Pallonetto dell’alzatore: ${A.dump.n} volte, soprattutto in ${Object.entries(A.dump.byP).sort((x, y) => y[1] - x[1])[0]?.[0] || '—'}.`, A.dump.n);
     qInsights(sh, add);
+    // more than one setter (10+ sets each): say on every analysis that depends on the setter which one it is valid for
+    const sw = setterWho(sh);
+    if (sw) for (const x of out) {
+      const w = x.id === 'rep' ? 'sel' : x.id.startsWith('entry_') ? x.id.slice(6) : SETTER_ALL.test(x.id) ? 'all' : null;
+      if (w) x.who = w === 'all' ? (x.id === 'q_tgt' ? 'Colonna «Poi attacca»: ' + sw.all.charAt(0).toLowerCase() + sw.all.slice(1) : sw.all) : w === 'sel' ? sw.sel : `Solo ${nm(sh, w)} quando entra a set in corso`;
+    }
     return out;
+  }
+  // analyses on the whole team (all setters together) whose numbers depend on who sets
+  const SETTER_ALL = /^(rec_good|rec_bad|rec_z1|dump|q_tgt|q_tgt_d|q_tgt_l|q_press|first|later|clutch)$/;
+  function setterWho(sh) {
+    const st = sh.stats; if (!st?.bySetter) return null;
+    // setters by role (not liberos or hitters who set a few balls), with at least 10 sets in the scouts
+    const list = Object.keys(st.bySetter).filter(n => (st.bySetter[n]?.sets || 0) >= 10 && SHEET.player(sh, n).roleCode === 5)
+      .sort((a, b) => st.bySetter[b].sets - st.bySetter[a].sets);
+    if (list.length < 2) return null;
+    const tot = list.reduce((t, n) => t + st.bySetter[n].sets, 0);
+    const parts = list.map(n => `${nm(sh, n)} ${pc(st.bySetter[n].sets, tot)}%`).join(', ');
+    return { sel: `Solo ${nm(sh, sh.setter)}, il palleggiatore scelto`, all: `Tutti i palleggiatori insieme: ${parts} delle alzate` };
   }
 
   /* ---------- standard questions (as VolleyDeep's "punti deboli"), answered from the opponent's matches
@@ -1223,7 +1241,7 @@
     if (!sh.stats) { el.innerHTML = '<p class="hint">Le analisi compaiono dopo aver caricato uno scout.</p>'; return; }
     const list = insights(sh);
     if (!list.length) { el.innerHTML = '<p class="hint">Campione troppo piccolo per le analisi (servono almeno 6 casi).</p>'; return; }
-    const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small>${x.tab ? insTab(x.tab) : `<p>${esc(x.text)}</p>`}
+    const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small>${x.who ? `<p class="insWho">${esc(x.who)}</p>` : ''}${x.tab ? insTab(x.tab) : `<p>${esc(x.text)}</p>`}
         <div class="insBtns"><button class="btn small ghost" type="button" data-ins="${x.id}|key">Usa come chiave</button><button class="btn small ghost" type="button" data-ins="${x.id}|note">Aggiungi alle note</button></div></div>`;
     const tab = state.anaTab || 'q', B = state.lgCfg?.base;
     const tabs = `<div class="anaTabs"><button type="button" data-anatab="q" class="${tab === 'q' ? 'on' : ''}">Piano per reparto</button><button type="button" data-anatab="all" class="${tab === 'all' ? 'on' : ''}">Elenco</button></div>`;
@@ -2151,10 +2169,10 @@
   }
   // in the notes as a short list: the lead, then one line per row (label: values)
   function insNote(x) {
-    const t = x.tab; if (!t) return x.text;
+    const t = x.tab; if (!t) return x.text + (x.who ? ` (${x.who.charAt(0).toLowerCase() + x.who.slice(1)})` : '');
     const v = c => (c && typeof c === 'object' ? `${c.v ?? ''}${c.s ? ` (${c.s})` : ''}` : c) ?? '';
     const rows = (t.rows || []).map(r => (Array.isArray(r) ? r : r.c)).map(c => `${v(c[0])}: ${c.slice(1).map((y, i) => [i, v(y)]).filter(([, y]) => y !== '').map(([i, y]) => `${t.cols?.[i + 1] && t.cols.length > 2 ? t.cols[i + 1].toLowerCase() + ' ' : ''}${y}`).join(' · ')}`);
-    return [t.lead + ':', ...rows].join('\n'); // the sheet puts the bullets
+    return [t.lead + (x.who ? ` (${x.who.charAt(0).toLowerCase() + x.who.slice(1)})` : '') + ':', ...rows].join('\n'); // the sheet puts the bullets
   }
   function useInsight(id, where) {
     const sh = state.sheet;
