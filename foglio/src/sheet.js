@@ -102,10 +102,12 @@ const SHEET = (() => {
     return st || null;
   }
   const sumV = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const sumT = o => sumV(o) - ((o || {})['-'] || 0); // sets with a target zone only
+  // sets without a target zone in the scout ('-') are left out: the boxes add up to 100 on the sets with a zone
   function distOf(d, extra = {}) {
-    const n = sumV(d);
+    const noT = (d || {})['-'] || 0, n = sumV(d) - noT;
     const p = k => pct((d || {})[k] || 0, n);
-    return { manual: false, n, B: p('B'), C: p('C'), F: p('F'), P: p('P'), S: p('S'), cnt: d || {}, ...extra };
+    return { manual: false, n, noT, B: p('B'), C: p('C'), F: p('F'), P: p('P'), S: p('S'), cnt: d || {}, ...extra };
   }
   // sets with a call after our reception, as DataVolley counts them: every K call except the exclamation (KE)
   // and the free-ball code (a free ball coded after a reception is not a reception set)
@@ -554,7 +556,7 @@ const SHEET = (() => {
     const RH = cards.length > 5 ? ((P1.lv || 0) >= 2 ? 32 : 36) : SPT.row;
     const tf = Math.min(...cards.map(c => fit(c.title, 'BT', true, 15, nameW - 8, 11)));
     for (const c of cards) {
-      const cnt = c.cnt || {}, n = sumV(cnt);
+      const cnt = c.cnt || {}, n = sumT(cnt);
       const pc = k => pct(cnt[k] || 0, n);
       const v = { B: pc('B'), C: pc('C'), F: pc('F'), P: pc('P'), S: pc('S') };
       const top2 = ['B', 'C', 'F'].sort((p, q) => (cnt[q] || 0) - (cnt[p] || 0)).slice(0, 2);
@@ -582,7 +584,7 @@ const SHEET = (() => {
   function spostCard(x, y, w, kind, cnt, title, sub, o = {}) {
     // as on the paper sheets: the zones, then the setter right at the net, then the net
     let s = '';
-    const n = sumV(cnt);
+    const n = sumT(cnt);
     const d0 = { B: pct(cnt?.B || 0, n), C: pct(cnt?.C || 0, n), F: pct(cnt?.F || 0, n), P: pct(cnt?.P || 0, n), S: pct(cnt?.S || 0, n), cnt: cnt || {} };
     const top2 = ['B', 'C', 'F'].sort((p, q) => (cnt?.[q] || 0) - (cnt?.[p] || 0)).slice(0, 2);
     const pairV = n ? Math.round(100 * ((cnt?.[top2[0]] || 0) + (cnt?.[top2[1]] || 0)) / n) : 0;
