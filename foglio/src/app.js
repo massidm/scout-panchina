@@ -773,6 +773,8 @@
       <label class="fld" for="r_mode"><span>Distribuzione calcolata su</span><select id="r_mode">${[['auto', 'Automatica: chiamata del centrale più usata se abbastanza palloni, se no palle in posizione'], ['inSys', 'Solo palle in posizione (K1, K7, KC, K2, senza spostate)'], ['called', 'Tutte le chiamate (come DataVolley, spostate comprese)'], ['rec', 'Prima palla dopo ricezione # +'], ['all', 'Tutte le alzate']].map(([v, l]) => `<option value="${v}"${(sh.distMode || 'auto') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="fld" for="r_phase"><span>Momento del set</span><select id="r_phase">${[['', 'Tutto il set'], ['1', 'Inizio (fino a 8)'], ['2', 'Metà (8-15)'], ['3', 'Finale (da 16)']].map(([v, l]) => `<option value="${v}"${(sh.distPhase || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${sh.distPhase ? `<p class="hint">Con un momento scelto, i riquadri usano la prima palla dopo ricezione # + in quel momento del set, rotazione per rotazione; il titolo sul foglio lo indica.${sh.stats?.bySetter?.[sh.setter]?.ph ? '' : ' <b>Ricarica gli scout</b> per calcolarlo.'}</p>` : ''}
+      ${(() => { const r = SHEET.ROTS.map(P => SHEET.rotDist(sh, P)).filter(d => !d.manual), noT = r.reduce((t, d) => t + (d.noT || 0), 0), all = noT + r.reduce((t, d) => t + (d.n || 0), 0);
+        return noT ? `<p class="hint">${noT} alzate su ${all} (${pc(noT, all)}%) non hanno la zona nello scout: le escludo, le percentuali sono sulle altre.</p>` : ''; })()}
       <label class="chk" for="r_form"><input type="checkbox" id="r_form"${sh.showFormation ? ' checked' : ''}> Mostra la formazione in ricezione sul foglio</label>
       <p class="hint">Con la formazione attiva, sul foglio: <b>trascina</b> un giocatore per sistemare la ricezione, <b>tocca</b> un giocatore per cambiare la freccia d’attacco (4 → centro → 2 → pipe → seconda linea → nessuna).</p>
       ${SHEET.ROTS.map(P => {
@@ -835,12 +837,12 @@
     return { n, list: Object.entries(m || {}).sort((x, y) => y[1] - x[1]).slice(0, k).map(([num, v]) => ({ num, v, p: pc(v, n), name: nm(sh, num) })) };
   }
   function distTxt(m) {
-    const n = Object.values(m || {}).reduce((x, y) => x + y, 0);
+    const n = Object.entries(m || {}).reduce((x, [k, y]) => k === '-' ? x : x + y, 0);
     return { n, t: `posto 4 ${pc(m?.F || 0, n)}% · centro ${pc(m?.C || 0, n)}% · posto 2 ${pc(m?.B || 0, n)}%${m?.P ? ` · pipe ${pc(m.P, n)}%` : ''}` };
   }
   // distribution as table cells: posto 4 / centro / posto 2 / pipe
   const DIST_COLS = ['Posto 4', 'Centro', 'Posto 2', 'Pipe'];
-  const distCells = m => { const n = Object.values(m || {}).reduce((x, y) => x + y, 0); return [pc(m?.F || 0, n) + '%', pc(m?.C || 0, n) + '%', pc(m?.B || 0, n) + '%', m?.P ? pc(m.P, n) + '%' : '—', n]; };
+  const distCells = m => { const n = Object.entries(m || {}).reduce((x, [k, y]) => k === '-' ? x : x + y, 0); return [pc(m?.F || 0, n) + '%', pc(m?.C || 0, n) + '%', pc(m?.B || 0, n) + '%', m?.P ? pc(m.P, n) + '%' : '—', n]; };
   const distRow = (label, m, mk = '') => { const c = distCells(m); return { c: [label, ...c.slice(0, 4), c[4]], m: mk }; };
   function insights(sh) {
     const A0 = sh.stats?.analysis;
