@@ -843,8 +843,10 @@
   const distCells = m => { const n = Object.values(m || {}).reduce((x, y) => x + y, 0); return [pc(m?.F || 0, n) + '%', pc(m?.C || 0, n) + '%', pc(m?.B || 0, n) + '%', m?.P ? pc(m.P, n) + '%' : '—', n]; };
   const distRow = (label, m, mk = '') => { const c = distCells(m); return { c: [label, ...c.slice(0, 4), c[4]], m: mk }; };
   function insights(sh) {
-    const A = sh.stats?.analysis;
-    if (!A) return [];
+    const A0 = sh.stats?.analysis;
+    if (!A0) return [];
+    // more setters: the distributions of the chosen one (or all the sets of the team, when chosen so)
+    const SEL = anaSetter(sh), A = SEL ? { ...A0, ...A0.bySet[SEL] } : A0;
     const out = [];
     // tab: { lead, cols, rows, foot } shows the analysis as a small table (the text stays for the notes)
     const add = (id, cat, text, n, key, tab) => { if (n >= 6) out.push({ id, cat, text, n, weak: n < 15, key: key || text, tab }); };
@@ -964,8 +966,9 @@
     // more than one setter (10+ sets each): say on every analysis that depends on the setter which one it is valid for
     const sw = setterWho(sh);
     if (sw) for (const x of out) {
-      const w = x.id === 'rep' ? 'sel' : x.id.startsWith('entry_') ? x.id.slice(6) : SETTER_ALL.test(x.id) ? 'all' : null;
-      if (w) x.who = w === 'all' ? (x.id === 'q_tgt' ? 'Colonna «Poi attacca»: ' + sw.all.charAt(0).toLowerCase() + sw.all.slice(1) : sw.all) : w === 'sel' ? sw.sel : `Solo ${nm(sh, w)} quando entra a set in corso`;
+      const w = x.id === 'rep' ? 'sel' : x.id.startsWith('entry_') ? x.id.slice(6) : SETTER_ALL.test(x.id) ? (SEL ? 'sel' : 'all') : null;
+      const t = w === 'all' ? sw.all : w === 'sel' ? sw.sel : w ? `Solo ${nm(sh, w)} quando entra a set in corso` : '';
+      if (t) x.who = x.id === 'q_tgt' ? 'Colonna «Poi attacca»: ' + t.charAt(0).toLowerCase() + t.slice(1) : t;
     }
     return out;
   }
@@ -979,7 +982,13 @@
     if (list.length < 2) return null;
     const tot = list.reduce((t, n) => t + st.bySetter[n].sets, 0);
     const parts = list.map(n => `${nm(sh, n)} ${pc(st.bySetter[n].sets, tot)}%`).join(', ');
-    return { sel: `Solo ${nm(sh, sh.setter)}, il palleggiatore scelto`, all: `Tutti i palleggiatori insieme: ${parts} delle alzate` };
+    return { list, sel: `Solo ${nm(sh, sh.setter)}, il palleggiatore scelto`, all: `Tutti i palleggiatori insieme: ${parts} delle alzate` };
+  }
+  // the setter the analyses are computed on: the chosen one when there are more (unless "all the sets" is chosen),
+  // null = all the sets of the team (one setter, or scouts loaded before v80: no data per setter)
+  function anaSetter(sh) {
+    if (sh.anaAll || !sh.setter || !sh.stats?.analysis?.bySet?.[sh.setter]) return null;
+    return setterWho(sh) ? sh.setter : null;
   }
 
   /* ---------- standard questions (as VolleyDeep's "punti deboli"), answered from the opponent's matches
@@ -1022,7 +1031,7 @@
      their side-out when the serve goes there, and who attacks first after that pass. A pass without zone in the scout
      goes to the zone where that receiver usually stands in that rotation (from the scouts with zones). */
   const TGT_Z = ['Z5', 'Z6', 'Z1'];
-  function tgtZones(tg, P) {
+  function tgtZones(tg, P, s) {
     const m = tg?.[P] || {}, zOf = {}, out = {};
     for (const [k, o] of Object.entries(m)) { const [n, z] = k.split('|'); if (z !== '?' && z !== 'corta') { const c = zOf[n] || (zOf[n] = {}); c[z] = (c[z] || 0) + o.n; } }
     const modal = n => Object.entries(zOf[n] || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -1030,8 +1039,9 @@
       let [n, z] = k.split('|'); if (z === '?') z = modal(n); if (!z || z === 'corta') continue;
       const c = out[z] || (out[z] = { n: 0, won: 0, att: {}, nl: 0, wl: 0, attL: {}, rec: {} });
       c.n += o.n; c.won += o.won; c.rec[n] = (c.rec[n] || 0) + o.n; c.nl += o.nl || 0; c.wl += o.wl || 0;
-      for (const [a, v] of Object.entries(o.att || {})) c.att[a] = (c.att[a] || 0) + v;
-      for (const [a, v] of Object.entries(o.attL || {})) c.attL[a] = (c.attL[a] || 0) + v;
+      // with a setter: the first attack after the pass only when he set it
+      for (const [a, v] of Object.entries((s ? o.attS?.[s] : o.att) || {})) c.att[a] = (c.att[a] || 0) + v;
+      for (const [a, v] of Object.entries((s ? o.attLS?.[s] : o.attL) || {})) c.attL[a] = (c.attL[a] || 0) + v;
     }
     for (const c of Object.values(out)) { c.who = Object.entries(c.rec).sort((a, b) => b[1] - a[1])[0]?.[0]; }
     return out;
@@ -1042,9 +1052,9 @@
   // the last 2 matches against the ones before: confirmed / changed / few data
   function tgtPlan(sh) {
     const T = sh.stats?.ts; if (!T?.tgt) return null;
-    const res = {};
+    const res = {}, S0 = anaSetter(sh), S = S0 && Object.values(T.tgt).some(m => Object.values(m).some(o => o.attS)) ? S0 : null;
     for (const P of SHEET.ROTS) {
-      const Z = tgtZones(T.tgt, P), all = Object.values(Z).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 });
+      const Z = tgtZones(T.tgt, P, S), all = Object.values(Z).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 });
       if (all.n < 12) continue;
       const cp = c => c.n ? Math.round(100 * c.won / c.n) : null, avg = cp(all);
       const zs = TGT_Z.filter(z => Z[z]).map(z => { const c = Z[z], other = { n: all.n - c.n, won: all.won - c.won };
@@ -1052,9 +1062,9 @@
       const best = zs.filter(x => x.n >= 8 && x.other != null && x.cp <= x.other - 6).sort((a, b) => (a.cp - a.other) - (b.cp - b.other))[0] || null;
       const conf = (x, kind) => {
         if (!x || !sh.stats.tgtR) return null;
-        const r = tgtZones(sh.stats.tgtR, P)[x.z], o = tgtZones(sh.stats.tgtO, P), oz = o[x.z];
+        const r = tgtZones(sh.stats.tgtR, P, S)[x.z], o = tgtZones(sh.stats.tgtO, P, S), oz = o[x.z];
         if (!r || r.n < 4 || !oz || oz.n < 4) return 'pochi dati';
-        if (kind === 'cp') { const oAll = Object.values(o).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 }); const rAll = tgtZones(sh.stats.tgtR, P);
+        if (kind === 'cp') { const oAll = Object.values(o).reduce((a, c) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 }); const rAll = tgtZones(sh.stats.tgtR, P, S);
           const rOther = Object.entries(rAll).filter(([z]) => z !== x.z).reduce((a, [, c]) => ({ n: a.n + c.n, won: a.won + c.won }), { n: 0, won: 0 });
           if (rOther.n < 4) return 'pochi dati';
           return cp(r) < cp(rOther) ? 'confermato' : 'non confermato'; }
@@ -1165,7 +1175,9 @@
           rows: sv.map(o => ({ c: [nm(sh, o.num), o.n, pc(o.ace, o.n) + '%', pc(o.err, o.n) + '%', pc(o.spin, o.n) + '%', { v: val(o) ?? '—', m: val(o) === best ? 'hi' : '' }] })),
           foot: `Valutazione 0-100 sulle battute in campo.${B?.srv?.n ? ` Girone: ace ${pc(B.srv.ace, B.srv.n)}%, errori ${pc(B.srv.err, B.srv.n)}%.` : ''}` }; })());
     // 8. under pressure: in side-out after 1, 2, 3+ breaks conceded in a row, rallies won and who gets the ball
-    const PR = T.press;
+    const SEL = anaSetter(sh);
+    // with a chosen setter: side-out of the team, the attacks of his sets only
+    const PR = SEL && T.press && Object.values(T.press).some(o => o.bySet) ? Object.fromEntries(Object.entries(T.press).map(([k, o]) => [k, { ...o, att: o.bySet?.[SEL]?.att || {}, all: o.bySet?.[SEL]?.all || {} }])) : T.press;
     if (PR && PR['0']?.n >= 30 && PR['1']?.n) {
       const BK = [['0', 'Cambio palla normale'], ['1', 'Dopo 1 break'], ['2', 'Dopo 2 break'], ['3', 'Dopo 3+ break']].filter(([k]) => PR[k]?.n);
       const tot = k => Object.values(PR[k]?.att || {}).reduce((t, o) => t + (o.n || 0), 0);
@@ -1244,10 +1256,12 @@
     const card = x => `<div class="ins${x.weak ? ' weak' : ''}"><small>${x.cat}${x.weak ? ' · indicativa' : ''}</small>${x.who ? `<p class="insWho">${esc(x.who)}</p>` : ''}${x.tab ? insTab(x.tab) : `<p>${esc(x.text)}</p>`}
         <div class="insBtns"><button class="btn small ghost" type="button" data-ins="${x.id}|key">Usa come chiave</button><button class="btn small ghost" type="button" data-ins="${x.id}|note">Aggiungi alle note</button></div></div>`;
     const tab = state.anaTab || 'q', B = state.lgCfg?.base;
+    const sw = setterWho(sh), oldData = sw && !sh.stats.analysis?.bySet;
+    const selBox = sw ? `<label class="fld" for="a_setter"><span>Analisi sul palleggio calcolate su</span><select id="a_setter"><option value="sel"${sh.anaAll ? '' : ' selected'}>${esc(nm(sh, sh.setter))}, il palleggiatore scelto (lo cambi in Palleggio e chiamate)</option><option value="all"${sh.anaAll ? ' selected' : ''}>Tutte le alzate della squadra (${sw.list.length} palleggiatori)</option></select></label>${oldData ? '<p class="hint"><b>Ricarica gli scout</b> per calcolarle sul palleggiatore scelto: per ora sono su tutte le alzate.</p>' : ''}` : '';
     const tabs = `<div class="anaTabs"><button type="button" data-anatab="q" class="${tab === 'q' ? 'on' : ''}">Piano per reparto</button><button type="button" data-anatab="all" class="${tab === 'all' ? 'on' : ''}">Elenco</button></div>`;
-    if (tab === 'all') { el.innerHTML = tabs + `<p class="hint">Tendenze da verificare a video, non regole. Sotto i 15 casi sono segnate come indicative.</p>` + list.map(card).join(''); return; }
+    if (tab === 'all') { el.innerHTML = tabs + selBox + `<p class="hint">Tendenze da verificare a video, non regole. Sotto i 15 casi sono segnate come indicative.</p>` + list.map(card).join(''); return; }
     const open = state.anaOpen || (state.anaOpen = new Set());
-    el.innerHTML = tabs + `<p class="hint">Per ogni reparto in testa l’indicazione principale, sotto i dettagli.${B ? ' <span class="red">Barra rossa</span>: almeno 10 punti peggio della media del girone sulla stessa cosa (con almeno 8 palloni).' : ' Per il confronto con il girone carica la cartella in Campionato.'} Tendenze da verificare a video; sotto i 15 casi sono indicative.</p>` +
+    el.innerHTML = tabs + selBox + `<p class="hint">Per ogni reparto in testa l’indicazione principale, sotto i dettagli.${B ? ' <span class="red">Barra rossa</span>: almeno 10 punti peggio della media del girone sulla stessa cosa (con almeno 8 palloni).' : ' Per il confronto con il girone carica la cartella in Campionato.'} Tendenze da verificare a video; sotto i 15 casi sono indicative.</p>` +
       REPARTI.map(([t, sub], i) => {
         const items = list.filter(x => qOf(x.id) === i).sort((a, b) => (b.id.startsWith('q_') - a.id.startsWith('q_')));
         const extra = i === 0 ? recMatrix(sh) : '';
@@ -2422,7 +2436,8 @@
     else if ((m = id.match(/^cl_(K[1-9C]|KM|KP|FB|RZ[15])(?:_(OA|OD))?$/))) { sh.callSel = sh.callSel || {}; sh.callSel[m[1] + (m[2] ? ':' + m[2] : '')] = t.checked; touch(); renderEditor(); }
     else if ((m = id.match(/^cs_on_(\d+)$/))) { const c = customList(sh)[+m[1]]; if (c) { c.on = t.checked; touch(); } }
     else if (id === 's_video') { sh.setterVideo = v.trim(); touch(); }
-    else if (id === 's_setter') { sh.setter = v; sh.lineup = sh.lineup || {}; if (sh.lineup.P1 !== v) { if (sh.lineup.P2 === v) sh.lineup.P2 = sh.lineup.P1; sh.lineup.P1 = v; } for (const P of SHEET.ROTS) { delete sh.rot[P].lanes; } initLanes(sh, { bySetter: sh.stats.bySetter }); touch(); }
+    else if (id === 's_setter') { sh.setter = v; sh.lineup = sh.lineup || {}; if (sh.lineup.P1 !== v) { if (sh.lineup.P2 === v) sh.lineup.P2 = sh.lineup.P1; sh.lineup.P1 = v; } for (const P of SHEET.ROTS) { delete sh.rot[P].lanes; } initLanes(sh, { bySetter: sh.stats.bySetter }); touch(); renderAnalysis(); }
+    else if (id === 'a_setter') { sh.anaAll = v === 'all'; touch(); renderAnalysis(); }
     else if (id === 's_mode' || id === 'r_mode') { sh.distMode = v; touch(); renderEditor(); }
     else if (id === 'r_phase') { if (v) sh.distPhase = v; else delete sh.distPhase; touch(); renderEditor(); }
     else if ((m = id.match(/^cs_(title|sub|B|C|F|P)_(\d+)$/))) { const l = customList(sh), c = l[+m[2]]; if (c) { c[m[1]] = /^[BCFP]$/.test(m[1]) ? (v === '' ? '' : Math.max(0, +v)) : v; touch(); } }

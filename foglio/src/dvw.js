@@ -313,8 +313,11 @@ const DVW = (() => {
       recZ1: { good: {}, bad: {}, goodCall: {} }, recGoodCall: {}, eff: {}, ownRec: {}, othRec: {},
       // per setter: repetition on the same hitter (A same rally, B after his error or block, C after his point),
       // balls in position by phase of the set, and by zone of the pass
-      rep2: {}, phaseBy: {}, recZBy: {}
+      rep2: {}, phaseBy: {}, recZBy: {},
+      // the same distributions per setter (who set the ball; the dump: the setter himself)
+      bySet: {}
     };
+    const BS = n => A.bySet[n] || (A.bySet[n] = { recDist: { good: {}, bad: {} }, recGoodCall: {}, recZ1: { good: {}, bad: {}, goodCall: {} }, firstAtt: {}, laterAtt: {}, allAtt: {}, clutch: {}, rest: {}, dump: { n: 0, byP: {} } });
     for (const { p, side, corr } of files) {
       const callsOK = !anyCorr || !!corr;
       const spIdx = side === '*' ? 9 : 10;
@@ -352,9 +355,10 @@ const DVW = (() => {
         const srv = rally.find(x => x.c.skill === 'S');
         const receiving = srv && srv.c.team !== side;
         if (receiving && /^P[1-6]$/.test(P)) { const so = deep(A.so, P); inc(so, 'n'); if (winner === side) inc(so, 'won'); }
-        let recQ = null, firstSetDone = false, attIdx = 0, recNum = null, recZ = '';
+        let recQ = null, firstSetDone = false, attIdx = 0, recNum = null, recZ = '', lastSet = null;
         for (const { c, row } of rally) {
           if (c.team !== side) continue;
+          if (c.skill === 'E' && c.num) lastSet = c.num;
           if (c.skill === 'R' && c.num) {
             const r = deep(A.rec, c.num); inc(r, 'n');
             if (c.ev === '#' || c.ev === '+') inc(r, 'pos');
@@ -369,25 +373,27 @@ const DVW = (() => {
           }
           if (c.skill === 'E' && recQ && !firstSetDone) {
             firstSetDone = true;
-            if (c.target) inc(A.recDist[recQ], c.target);
+            const bs = c.num ? BS(c.num) : null;
+            if (c.target) { inc(A.recDist[recQ], c.target); if (bs) inc(bs.recDist[recQ], c.target); }
             const call = callsOK && c.combo && c.combo[0] === 'K' ? c.combo : '';
-            if (recQ === 'good' && call) inc(A.recGoodCall, call);
-            if (recZ === '1') { if (c.target) inc(A.recZ1[recQ], c.target); if (recQ === 'good' && call) inc(A.recZ1.goodCall, call); }
+            if (recQ === 'good' && call) { inc(A.recGoodCall, call); if (bs) inc(bs.recGoodCall, call); }
+            if (recZ === '1') { if (c.target) { inc(A.recZ1[recQ], c.target); if (bs) inc(bs.recZ1[recQ], c.target); } if (recQ === 'good' && call) { inc(A.recZ1.goodCall, call); if (bs) inc(bs.recZ1.goodCall, call); } }
             // balls in position (calls of the middle) by phase of the set and by zone of the pass
             const corr = { 1: '1', 9: '1', 5: '5', 7: '5' }[recZ];
             if (c.num && c.target && recQ === 'good' && corr) inc(deep(deep(A.recZBy, c.num), corr), c.target);
           }
           if (c.skill === 'A' && c.num) {
             attIdx++;
-            inc(A.allAtt, c.num);
+            const bs = lastSet ? BS(lastSet) : null;
+            inc(A.allAtt, c.num); if (bs) inc(bs.allAtt, c.num);
             const ef = o => { inc(o, 'n'); if (c.ev === '#') inc(o, 'k'); if (c.ev === '=' || c.ev === '/') inc(o, 'e'); };
             ef(deep(A.eff, c.num));
             if (receiving && attIdx === 1 && recNum) ef(deep(c.num === recNum ? A.ownRec : A.othRec, c.num));
-            if (receiving && attIdx === 1) inc(A.firstAtt, c.num);
-            if (attIdx >= 3) inc(A.laterAtt, c.num);
-            inc(clutch ? A.clutch : A.rest, c.num);
+            if (receiving && attIdx === 1) { inc(A.firstAtt, c.num); if (bs) inc(bs.firstAtt, c.num); }
+            if (attIdx >= 3) { inc(A.laterAtt, c.num); if (bs) inc(bs.laterAtt, c.num); }
+            inc(clutch ? A.clutch : A.rest, c.num); if (bs) inc(clutch ? bs.clutch : bs.rest, c.num);
             attSeq.push({ num: c.num, ev: c.ev });
-            if (roleOf(c.num) === 5 || c.combo === 'PP') { A.dump.n++; if (/^P[1-6]$/.test(P)) inc(A.dump.byP, P); }
+            if (roleOf(c.num) === 5 || c.combo === 'PP') { A.dump.n++; if (/^P[1-6]$/.test(P)) inc(A.dump.byP, P); const d = BS(c.num).dump; d.n++; if (/^P[1-6]$/.test(P)) inc(d.byP, P); }
           }
           if (c.skill === 'S' && c.num) (srvSeq[c.num] = srvSeq[c.num] || []).push({ type: c.type, ev: c.ev });
         }
@@ -459,10 +465,13 @@ const DVW = (() => {
           const ri = rally.findIndex(c => c.team === side && c.skill === 'R'), rc = ri >= 0 ? rally[ri] : null;
           if (rc && rc.num) {
             const z = recZone(rc.ez) || recZone(srv.ez) || '?', key = rc.num + '|' + z;
-            const at = rally.slice(ri + 1).find(c => c.team === side && c.skill === 'A');
+            const ai = rally.findIndex((c, i) => i > ri && c.team === side && c.skill === 'A'), at = ai >= 0 ? rally[ai] : null;
+            const setBy = ai >= 0 ? rally.slice(ri + 1, ai).filter(c => c.team === side && c.skill === 'E' && c.num).pop()?.num : null; // who set it
             const P = T.tgt[rallyP] || (T.tgt[rallyP] = {}), o2 = P[key] || (P[key] = { n: 0, won: 0, att: {} });
             o2.n++; if (winner === side) o2.won++; if (at?.num) o2.att[at.num] = (o2.att[at.num] || 0) + 1;
-            if (lim) { o2.nl = (o2.nl || 0) + 1; if (winner === side) o2.wl = (o2.wl || 0) + 1; if (at?.num) { o2.attL = o2.attL || {}; o2.attL[at.num] = (o2.attL[at.num] || 0) + 1; } }
+            if (at?.num && setBy) { const m = (o2.attS = o2.attS || {})[setBy] || (o2.attS[setBy] = {}); m[at.num] = (m[at.num] || 0) + 1; }
+            if (lim) { o2.nl = (o2.nl || 0) + 1; if (winner === side) o2.wl = (o2.wl || 0) + 1; if (at?.num) { o2.attL = o2.attL || {}; o2.attL[at.num] = (o2.attL[at.num] || 0) + 1;
+              if (setBy) { const m = (o2.attLS = o2.attLS || {})[setBy] || (o2.attLS[setBy] = {}); m[at.num] = (m[at.num] || 0) + 1; } } }
           }
         }
       }
@@ -477,8 +486,9 @@ const DVW = (() => {
         if (ri >= 0) { recCnt(w.rec, rally[ri].ev); const fa = rally.slice(ri + 1).find(c => c.team === side && c.skill === 'A'); if (fa) ae(w.fa, fa.ev); }
       }
       if (srv && winner) lostRun = winner === side ? 0 : lostRun + 1;
-      let recQ = null, first = true;
+      let recQ = null, first = true, lastSet = null;
       for (const c of rally) {
+        if (c.team === side && c.skill === 'E' && c.num) lastSet = c.num;
         if (c.team !== side) {
           // the attacks of the other team: how their block (and defence) holds, by their rotation and the attack zone
           if (c.skill === 'A') { ae(T.against.all, c.ev); if (c.P) ae(T.against.byP[c.P] || (T.against.byP[c.P] = {}), c.ev); const z = ({ 4: '4', 3: '3', 2: '2' })[c.sz] || (c.sz ? 'BR' : ''); if (z) ae(T.against.byZ[z] || (T.against.byZ[z] = {}), c.ev); }
@@ -489,7 +499,8 @@ const DVW = (() => {
           ae(T.att.all, c.ev); ae(recQ && first ? T.att[recQ] : T.att.tr, c.ev); first = false;
           const sit = attackSituation(c, p.combos || {}, roleOf[c.num] || 0);
           ae(T.attSit[sit] || (T.attSit[sit] = {}), c.ev);
-          if (pb && c.num) { ae(pb.att[c.num] || (pb.att[c.num] = {}), c.ev); ae(pb.all, c.ev); }
+          if (pb && c.num) { ae(pb.att[c.num] || (pb.att[c.num] = {}), c.ev); ae(pb.all, c.ev);
+            if (lastSet) { const q = (pb.bySet = pb.bySet || {})[lastSet] || (pb.bySet[lastSet] = { att: {}, all: {} }); ae(q.att[c.num] || (q.att[c.num] = {}), c.ev); ae(q.all, c.ev); } }
           if (c.num) { ae(T.attP[c.num] || (T.attP[c.num] = {}), c.ev); if (c.Pown) { const r = T.attRot[c.Pown] || (T.attRot[c.Pown] = {}); ae(r[c.num] || (r[c.num] = {}), c.ev); } }
         }
       }
