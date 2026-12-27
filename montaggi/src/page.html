@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montaggi video</title>
+<!--FONTS-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ee,#151a17);--ink:light-dark(#14202b,#e6ece8);--mute:light-dark(#5b6670,#9aa7a0);--line:light-dark(#d5dbd6,#2c3530);--panel:light-dark(#fff,#1d2420);--acc:#1f7a3e;--err:light-dark(#b3261e,#ff9a90)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow Semi Condensed",Arial Narrow,Arial,sans-serif}
+button,select,input[type=number]{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+input[type=number]{width:76px;padding:0 8px}
+:focus-visible{outline:3px solid #6fbf8a;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+h1{font-size:20px;margin:0 10px 0 0}h2{font-size:17px;margin:0 0 8px}
+main{max-width:1000px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid;gap:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.hint{color:var(--mute);font-size:15px;margin:6px 0 0}.err{color:var(--err);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
+table{border-collapse:collapse}#games table{width:100%}#games td:first-child{white-space:nowrap}#games td:nth-child(2){width:100%;max-width:0}#games td:last-child{padding-right:0}#games select{width:100%}td,th{padding:4px 14px 4px 0;text-align:left;font-weight:500}th{color:var(--mute);font-size:14px}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 14px}
+.jobs label{display:flex;gap:8px;align-items:center;min-height:36px}.jobs input{width:20px;height:20px;accent-color:var(--acc)}
+.jobs span{flex:1}.jobs small{color:var(--mute)}.jobs .ok small{color:var(--acc);font-weight:600}.jobs .ko small{color:var(--err)}
+progress{width:100%;height:14px;accent-color:var(--acc)}
+pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Montaggi video</h1><button id="open" class="pri">Apri la cartella della partita</button><span id="where" class="hint" style="margin:0"></span></div>
+<main>
+  <section id="start"><h2>Prova di velocità</h2>
+    <p style="margin:0">Scegli la cartella che contiene i .dvw e i video interi. I video restano sul computer. I montaggi vanno in una cartella nuova, «Montaggi prova»: quelli che hai già non vengono toccati.</p>
+    <p id="msg" class="hint"></p></section>
+  <section id="games" hidden><h2>Partite</h2><table><thead><tr><th>Scout</th><th>Video</th><th>Sposta (s)</th></tr></thead><tbody id="gRows"></tbody></table>
+    <p class="hint">«Sposta» corregge tutta una partita: −2 fa partire ogni clip due secondi prima.</p></section>
+  <section id="opts" hidden><h2>Impostazioni</h2>
+    <label>Squadra <select id="team"></select></label>
+    <table style="margin-top:8px"><thead><tr><th></th><th>Secondi prima</th><th>Secondi dopo</th></tr></thead><tbody id="tRows"></tbody></table>
+    <div class="row"><label>Unisci le alte alle spinte (V5 in X5) sotto <input type="number" id="join" min="0" max="99" value="0"> palle</label><span class="hint" style="margin:0">0 = mai</span></div>
+    <div class="row" id="evs"><span>Muro: come si muove quando l’altra squadra ha</span></div></section>
+  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><div class="jobs" id="jobs"></div><p class="hint" id="skip"></p>
+    <div class="row"><button id="one">Prova con uno solo</button><button id="all" class="pri">Crea i montaggi scelti</button><button id="stop" hidden>Ferma</button></div>
+    <div id="prog" hidden><p class="hint" id="pTxt" role="status"></p><progress id="pBar" max="1" value="0"></progress></div></section>
+  <section id="res" hidden><h2>Risultato</h2><pre id="rTxt"></pre><div class="row"><button id="copy">Copia il risultato</button></div></section>
+</main>
+<script src="lib/mediabunny.min.js"></script>
+<script>
+/*DVW*/
+/*CORE*/
+/*CUT*/
+(() => {
+  const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const SK = [['A', 'Attacco', 3, 2], ['S', 'Battuta', 1, 5], ['muro', 'Muro', 3, 2]];
+  const EV = [['#', true], ['+', false], ['!', false]];
+  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set(), status: {}, busy: false, stop: false, src: new Map() };
+  const msg = (t, bad) => { $('#msg').textContent = t; $('#msg').className = bad ? 'hint err' : 'hint'; };
+
+  $('#tRows').innerHTML = SK.map(([k, l, b, a]) => `<tr><td>${l}</td><td><input type="number" id="b${k}" aria-label="${l}: secondi prima" min="0" max="30" step="0.5" value="${b}"></td><td><input type="number" id="a${k}" aria-label="${l}: secondi dopo" min="0.5" max="30" step="0.5" value="${a}"></td></tr>`).join('');
+  $('#evs').insertAdjacentHTML('beforeend', EV.map(([e, on]) => `<label><input type="checkbox" data-ev="${e}"${on ? ' checked' : ''}> ricezione ${e}</label>`).join(''));
+  if (!window.showDirectoryPicker || !window.VideoEncoder) { $('#open').disabled = true; msg('Questa pagina funziona in Chrome o Edge sul computer. In Safari non si può scrivere nella cartella.', true); }
+
+  async function walk(dir, depth, path, out) {
+    for await (const h of dir.values()) {
+      if (h.name.startsWith('.')) continue;
+      if (h.kind === 'directory') { if (depth && !/^montaggi/i.test(h.name)) await walk(h, depth - 1, path + h.name + '/', out); }
+      else if (/\.(dvw|mp4|mov|m4v|mkv)$/i.test(h.name)) out.push({ h, name: h.name });
+    }
+    return out;
+  }
+  const decode = buf => { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('windows-1252').decode(buf); } };
+
+  $('#open').onclick = async () => {
+    let dir;
+    try { dir = await showDirectoryPicker({ id: 'montaggi', mode: 'readwrite' }); }
+    catch (e) { if (e.name !== 'AbortError') msg('La cartella non si è aperta: ' + e.message, true); return; }
+    try {
+      msg('Leggo la cartella…');
+      const files = await walk(dir, 2, '', []);
+      const games = [];
+      for (const f of files.filter(f => /\.dvw$/i.test(f.name))) games.push(MONT.match(decode(await (await f.h.getFile()).arrayBuffer()), f.name));
+      Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), off: new Set(), status: {}, src: new Map() });
+      $('#where').textContent = dir.name;
+      if (!games.length) { for (const s of ['#games', '#opts', '#list']) $(s).hidden = true; msg('In questa cartella non ci sono file .dvw.', true); return; }
+      for (const g of games) g.pick = st.videos.findIndex(v => MONT.norm(v.name) === MONT.norm(g.video));
+      const miss = games.filter(g => g.pick < 0).length;
+      msg(`${games.length} scout e ${st.videos.length} video trovati.` + (miss ? ` Per ${miss} scout non trovo il video con il nome salvato in DataVolley: sceglilo qui sotto.` : ''), miss > 0);
+      $('#gRows').innerHTML = games.map((g, i) => `<tr><td>${esc(g.fileName)}</td><td><select data-pick="${i}" aria-label="Video di ${esc(g.fileName)}"><option value="-1">nessuno</option>${st.videos.map((v, j) => `<option value="${j}"${j === g.pick ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></td><td><input type="number" step="0.5" value="0" data-shift="${i}" aria-label="Sposta ${esc(g.fileName)}"></td></tr>`).join('');
+      $('#team').innerHTML = MONT.teams(games).map(t => `<option value="${esc(t.name)}">${esc(t.name)}${games.length > 1 ? ` (${t.n} ${t.n === 1 ? 'partita' : 'partite'})` : ''}</option>`).join('');
+      for (const s of ['#games', '#opts', '#list']) $(s).hidden = false;
+      plan();
+    } catch (e) { msg('Lettura non riuscita: ' + e.message, true); }
+  };
+
+  function plan() {
+    const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
+    const timing = {}; for (const [k, , b, a] of SK) timing[k] = [Math.max(0, num('#b' + k, b)), Math.max(0.5, num('#a' + k, a))];
+    const shift = {}; document.querySelectorAll('[data-shift]').forEach(e => { shift[st.games[+e.dataset.shift].fileName] = parseFloat(e.value) || 0; });
+    const recEv = [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev);
+    const r = MONT.studio(st.games, $('#team').value, { timing, shift, recEv, joinHigh: num('#join', 0) });
+    for (const j of r.jobs) j.clips = j.clips.filter(c => st.games[c.game].pick >= 0);
+    st.jobs = r.jobs.filter(j => j.clips.length);
+    $('#skip').textContent = r.skipped ? `${r.skipped} attacchi senza combinazione nello scout: non entrano in nessun montaggio.` : '';
+    draw();
+  }
+  function draw() {
+    const on = st.jobs.filter(j => !st.off.has(j.name));
+    const sec = on.reduce((s, j) => s + j.clips.reduce((x, c) => x + c.end - c.start, 0), 0);
+    $('#lTitle').textContent = `Montaggi: ${on.length} scelti, ${on.reduce((s, j) => s + j.clips.length, 0)} clip, ${Math.round(sec / 60)} minuti di video`;
+    $('#jobs').innerHTML = st.jobs.map(j => { const s = st.status[j.name]; return `<label class="${s ? s.c : ''}"><input type="checkbox" data-job="${esc(j.name)}"${st.off.has(j.name) ? '' : ' checked'}${st.busy ? ' disabled' : ''}><span>${esc(j.name)}</span><small>${esc(s ? s.t : j.clips.length + ' clip')}</small></label>`; }).join('');
+    $('#one').disabled = $('#all').disabled = st.busy || !on.length; $('#stop').hidden = !st.busy; $('#open').disabled = st.busy;
+    document.querySelectorAll('#games input,#games select,#opts input,#opts select').forEach(e => { e.disabled = st.busy; });
+  }
+  document.addEventListener('change', e => {
+    const d = e.target.dataset;
+    if (d.job !== undefined) { e.target.checked ? st.off.delete(d.job) : st.off.add(d.job); draw(); return; }
+    if (d.pick !== undefined) st.games[+d.pick].pick = +e.target.value;
+    if (e.target.closest('#games,#opts')) { st.status = {}; plan(); }
+  });
+
+  const source = i => { const v = st.videos[i]; if (!st.src.has(i)) { const p = v.h.getFile().then(CUT.open); p.catch(() => st.src.delete(i)); st.src.set(i, p); } return st.src.get(i); };
+  async function save(job, buffer) {
+    let d = await st.dir.getDirectoryHandle('Montaggi prova', { create: true });
+    if (job.folder) d = await d.getDirectoryHandle(job.folder, { create: true });
+    const w = await (await d.getFileHandle(job.name + '.MP4', { create: true })).createWritable();
+    await w.write(buffer); await w.close();
+  }
+  async function run(jobs) {
+    st.busy = true; st.stop = false; st.status = {}; $('#prog').hidden = false; $('#res').hidden = true; draw();
+    const total = jobs.reduce((s, j) => s + j.clips.length, 0), t0 = performance.now();
+    let clips = 0, secs = 0, bytes = 0, ok = 0; const errs = [], used = new Set(), queue = [...jobs];
+    const tick = () => { const el = (performance.now() - t0) / 1000; $('#pBar').value = clips / total; $('#pTxt').textContent = `${clips} clip su ${total}` + (clips > 5 ? `, mancano circa ${Math.max(1, Math.ceil(el / clips * (total - clips) / 60))} min` : '') + '. Tieni aperta questa finestra.'; };
+    tick();
+    const worker = async () => {
+      while (queue.length && !st.stop) {
+        const j = queue.shift(); st.status[j.name] = { c: '', t: 'in corso' }; draw();
+        try {
+          const list = [];
+          for (const c of j.clips) { const i = st.games[c.game].pick; used.add(i); list.push({ src: await source(i), start: c.start, end: c.end }); }
+          const r = await CUT.montage(list, () => { clips++; tick(); });
+          await save(j, r.buffer); ok++; secs += r.seconds; bytes += r.buffer.byteLength;
+          const cut = j.clips.length - r.clips;
+          st.status[j.name] = { c: cut ? 'ko' : 'ok', t: cut ? `fatto, ${cut} clip fuori dal video` : 'fatto' };
+        } catch (e) { errs.push(`${j.name}: ${e.message}`); st.status[j.name] = { c: 'ko', t: 'non riuscito' }; }
+        draw();
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    const el = (performance.now() - t0) / 1000, info = [];
+    for (const i of used) { try { const s = await source(i); info.push(`Video: ${s.w}×${s.h}, ${s.fps.toFixed(0)} fotogrammi/s, ${s.codec}, ${(s.bitrate / 1e6).toFixed(1)} Mbit/s, ${Math.round(s.duration / 60)} min, ${(s.file.size / 1e9).toFixed(2)} GB, audio ${s.audio ? 'sì' : 'no'}`); } catch {} }
+    $('#rTxt').textContent = [`${ok} montaggi su ${jobs.length} creati in ${Math.floor(el / 60)} min ${Math.round(el % 60)} s${st.stop ? ' (fermato)' : ''}.`,
+      `${(secs / 60).toFixed(1)} minuti di video, ${(bytes / 1e6).toFixed(0)} MB, ${(secs / el).toFixed(1)} volte la velocità reale.`,
+      ok ? `Sono in «${st.dir.name}/Montaggi prova».` : '', ...info, ...errs.map(e => 'Errore: ' + e)].filter(Boolean).join('\n');
+    $('#res').hidden = false; $('#prog').hidden = true; st.busy = false; draw(); $('#res').scrollIntoView({ block: 'nearest' });
+  }
+  const chosen = () => st.jobs.filter(j => !st.off.has(j.name));
+  $('#all').onclick = () => run(chosen());
+  $('#one').onclick = () => run([chosen().reduce((a, b) => b.clips.length > a.clips.length && b.folder === 'Attaccanti' ? b : a)]);
+  $('#stop').onclick = () => { st.stop = true; $('#stop').hidden = true; $('#pTxt').textContent = 'Mi fermo appena finiti i montaggi in corso…'; };
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#rTxt').textContent); $('#copy').textContent = 'Copiato'; setTimeout(() => { $('#copy').textContent = 'Copia il risultato'; }, 2000); } catch { getSelection().selectAllChildren($('#rTxt')); } };
+})();
+</script>
+</body>
+</html>
