@@ -124,7 +124,28 @@ const MONT = (() => {
     else if (x.skill === 'R' || x.skill === 'E') { at = nextAttack(g.touches, i) || x; if (x.skill === 'R') tm = opt.timing.muro; }
     const tr = (opt.trims && opt.trims[x.id]) || [0, 0], t = at.t + ((opt.shift && opt.shift[g.fileName]) || 0);
     const start = Math.max(0, t - tm[0] - tr[0]), end = Math.max(start + 0.5, t + tm[1] + tr[1]);
-    return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, opp, edited: !!(opt.orig && opt.orig[x.id]), linked: at !== x };
+    return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, side: x.team, opp, edited: !!(opt.orig && opt.orig[x.id]), linked: at !== x };
+  }
+
+  // Il punto intero: dalla battuta all'ultimo tocco prima della battuta dopo, più 2 secondi
+  function rally(g, clip, opt) {
+    const T = g.touches; let i = T.findIndex(t => t.id === clip.id); if (i < 0) return clip;
+    let a = i, b = i;
+    while (a > 0 && T[a].skill !== 'S') a--;
+    while (b + 1 < T.length && T[b + 1].skill !== 'S') b++;
+    const sh = (opt.shift && opt.shift[g.fileName]) || 0, tr = (opt.trims && opt.trims[clip.id]) || [0, 0];
+    const start = Math.max(0, T[a].t + sh - opt.timing.S[0] - tr[0]);
+    return { ...clip, start, end: Math.max(start + 0.5, clip.end, T[b].t + sh + 2 + tr[1]), whole: true };
+  }
+  // Azioni segnate: marks = { id: { note, whole } }, da tutte le partite della cartella
+  function marked(matches, team, opt) {
+    const out = [];
+    matches.forEach((g, gi) => g.touches.forEach((x, i) => {
+      const m = opt.marks && opt.marks[x.id]; if (!m) return;
+      const c = clipOf(g, gi, i, sideOf(g, team) || x.team, opt);
+      out.push({ ...(m.whole ? rally(g, c, opt) : c), note: m.note || '' });
+    }));
+    return out;
   }
 
   /* Ricerca libera: "*05A X5 V5", "*10 K1 K7", "aR#", "*S=", "*05A#+". Parti facoltative, nell'ordine:
@@ -169,6 +190,7 @@ const MONT = (() => {
      opt.skip = indici delle partite da non usare.
      Per ogni zona con più combinazioni c'è anche il montaggio unito ("A08 - 6" = X6 e V6, joined = nomi delle parti): il file
      si chiama "A08 - X6", il nome che il foglio gara sa collegare. */
+  const MARKED = 'Azioni segnate';
   const NOCODE = 'Attacchi senza combinazione';
   function studio(matches, team, opt) {
     const by = new Map();
@@ -181,6 +203,7 @@ const MONT = (() => {
     for (const j of [...by.values()]) { const m = j.order === 0 && j.name.match(/^(A\d\d - )[A-Z](\d)$/); if (m) { const k = m[1] + m[2]; zones.has(k) ? zones.get(k).push(j) : zones.set(k, [j]); } }
     for (const [k, parts] of zones) if (parts.length > 1) by.set(k, { name: k, file: k.replace(/(\d)$/, 'X$1'), folder: 'Attaccanti', order: 0, num: parts[0].num, joined: parts.map(x => x.name), clips: parts.flatMap(x => x.clips.map(c => ({ ...c }))) });
     for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, num: '', q: s.q, clips: r.clips }); }
+    const mk = marked(matches, team, opt); if (mk.length) by.set(MARKED, { name: MARKED, folder: '', order: 5, num: '', clips: mk });
     const jobs = [...by.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     for (const j of jobs) {
       j.clips.sort((a, b) => a.game - b.game || a.t - b.t);
@@ -189,6 +212,6 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, studio, norm, NOCODE };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;

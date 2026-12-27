@@ -14,7 +14,18 @@ const CUT = (() => {
       fps: stats.averagePacketRate, bitrate: stats.averageBitrate, codec: video.codec, w: video.displayWidth, h: video.displayHeight };
   }
 
-  // clips: [{ src, start, end }] -> { buffer, seconds }. Tutti i montaggi escono con la misura del primo video.
+  // nota in basso, su al massimo tre righe
+  function drawNote(ctx, W, H, note) {
+    const px = Math.max(14, Math.round(H * 0.045)), pad = Math.round(px * 0.5), max = W * 0.9 - pad * 2;
+    ctx.font = `600 ${px}px "Barlow Semi Condensed", Arial, sans-serif`; ctx.textBaseline = 'top';
+    let lines = ['']; for (const w of note.split(/\s+/)) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (ctx.measureText(t).width > max && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+    if (lines.length > 3) { lines = lines.slice(0, 3); lines[2] += '…'; }
+    const lh = Math.round(px * 1.25), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, h = lh * lines.length + pad * 2, x = (W - w) / 2, y = H - h - Math.round(H * 0.04);
+    ctx.fillStyle = 'rgba(10,20,14,.78)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#fff';
+    lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + i * lh));
+  }
+
+  // clips: [{ src, start, end, note }] -> { buffer, seconds }. Tutti i montaggi escono con la misura del primo video.
   async function montage(clips, onClip) {
     clips = clips.filter(c => c.start < c.src.duration - 0.1);
     if (!clips.length) throw new Error('nessuna clip dentro la durata del video');
@@ -34,13 +45,21 @@ const CUT = (() => {
     const vSink = new Map(srcs.map(s => [s, new M.VideoSampleSink(s.video)]));
     const aSink = new Map(srcs.map(s => [s, as && new M.EncodedPacketSink(s.audio)]));
     let at = 0, aAt = 0, aFirst = true, done = 0, seq = 0;
+    const cv = clips.some(c => c.note) ? new OffscreenCanvas(W, H) : null, cx = cv && cv.getContext('2d', { alpha: false });
     try {
       for (const c of clips) {
         const end = Math.min(c.end, c.src.duration), frame = 1 / (c.src.fps || 25);
         let last = -1;
         for await (const s of vSink.get(c.src).samples(c.start, end)) {
           const rel = Math.max(0, s.timestamp - c.start);
-          if (rel > last) { s.setTimestamp(at + rel); s.setDuration(frame); await vs.add(s); last = rel; }
+          if (rel > last) {
+            if (c.note) {
+              const k = Math.min(W / s.displayWidth, H / s.displayHeight), w = s.displayWidth * k, h = s.displayHeight * k;
+              cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H); s.draw(cx, (W - w) / 2, (H - h) / 2, w, h); drawNote(cx, W, H, c.note);
+              const n = new M.VideoSample(cv, { timestamp: at + rel, duration: frame }); await vs.add(n); n.close();
+            } else { s.setTimestamp(at + rel); s.setDuration(frame); await vs.add(s); }
+            last = rel;
+          }
           s.close();
         }
         const len = last < 0 ? 0 : last + frame;
