@@ -8,28 +8,81 @@ const MONT = (() => {
   }
   const norm = s => (s || '').normalize('NFC').toLowerCase();
   const pad = n => String(n).padStart(2, '0');
-  const EVS = '#+!-/=';
 
   // Un file .dvw -> partita con tutti i tocchi; t = secondo del video
   function match(text, fileName) {
     const p = DVW.parse(text);
+    // lato dell'alzata per ogni combinazione (F, B, C, P, S): serve per correggere l'alzata insieme all'attacco
+    const sides = {}, sec = text.replace(/\r/g, '').split('[3ATTACKCOMBINATION]\n')[1];
+    for (const l of (sec ? sec.split('\n[3')[0] : '').split('\n')) { const f = l.split(';'); if (f[0] && f[8]) sides[f[0].trim()] = f[8].trim(); }
     const touches = [], seen = {};
     let noTime = 0;
-    for (const r of p.rows) {
+    p.rows.forEach((r, row) => {
       const c = DVW.code(r[0]);
-      if (!c || c.num === null) continue;
+      if (!c || c.num === null) return;
       const v = (r[12] || '').trim();
-      if (!/^\d+$/.test(v)) { noTime++; continue; }
+      if (!/^\d+$/.test(v)) { noTime++; return; }
       // id legato al codice originale e al secondo, non alla riga: resta valido se nel .dvw si aggiungono altre righe
       const base = `${fileName}|${v}|${r[0]}`; seen[base] = (seen[base] || 0) + 1;
-      touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
+      touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, row, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
         combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, t: +v });
-    }
-    return { fileName, teams: p.teams, players: p.players, combos: p.combos, calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
+    });
+    return { fileName, teams: p.teams, players: p.players, combos: Object.fromEntries(Object.entries(p.combos).map(([k, v]) => [k, { ...v, side: sides[k] || '' }])), calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
   }
 
-  // Correzioni fatte nella revisione: { id: { num, combo, ev } }. Gli originali non cambiano.
-  const applyEdits = (matches, edits) => matches.map(g => ({ ...g, touches: g.touches.map(t => (edits[t.id] ? { ...t, ...edits[t.id], edited: true } : t)) }));
+  /* Corregge un tocco nel .dvw. bin = il file come stringa binaria (un carattere per byte): cambiano solo i codici toccati e
+     la data di modifica, tutto il resto resta uguale byte per byte.
+     change = { num, combo } oppure { undo: [{ d, from, to }] } (torna ai codici di prima).
+     Come la «modifica automatica dei codici composti» di DataVolley: se cambia la combinazione cambiano tipo e zona di partenza
+     dell'attacco e, solo dove erano coerenti con il codice vecchio, l'alzata prima e il muro o la difesa dopo.
+     Torna { bin, changes: [{ d, from, to }] } con d = distanza in righe dal tocco. */
+  function rewrite(bin, game, id, change, now) {
+    const x = game.touches.find(t => t.id === id); if (!x) throw new Error('il tocco non c’è più nello scout: riapri la cartella');
+    const lines = bin.split('\n'), at = []; let inScout = false;
+    lines.forEach((l, i) => { const c = l.replace(/\r/g, ''); if (/^\[3[A-Z\-]+\]\s*$/.test(c)) inScout = /^\[3SCOUT\]/.test(c); else if (inScout && c.trim() !== '') at.push(i); });
+    const get = r => (at[r] === undefined ? null : lines[at[r]].split(';')[0]);
+    if (get(x.row) !== x.raw) throw new Error('lo scout è cambiato: riapri la cartella');
+    const changes = [];
+    const set = (r, to) => { const from = get(r); if (from === to) return; const l = lines[at[r]]; lines[at[r]] = to + l.slice(from.length); changes.push({ d: r - x.row, from, to }); };
+    const put = (c, i, v) => { c = c.padEnd(i, '~'); return c.slice(0, i) + v + c.slice(i + v.length); };
+    if (change.undo) {
+      for (const u of change.undo) if (get(x.row + u.d) !== u.to) throw new Error('le righe vicine sono cambiate: non posso tornare all’originale');
+      for (const u of change.undo) set(x.row + u.d, u.from);
+    } else {
+      let c = x.raw;
+      if (change.num !== undefined && change.num !== x.num) c = put(c, 1, pad(change.num));
+      if (change.combo !== undefined && change.combo !== x.combo) {
+        const co = change.combo;
+        if (x.skill === 'E') { if (!game.calls[co]) throw new Error(`${co} non è fra le chiamate di questo scout`); c = put(c, 6, co); }
+        else if (x.skill === 'A') {
+          const nw = game.combos[co], old = game.combos[x.combo] || {};
+          if (!nw) throw new Error(`${co} non è fra le combinazioni di questo scout`);
+          c = put(c, 6, co); if (nw.tempo) c = put(c, 4, nw.tempo); if (/^\d$/.test(nw.zone || '')) c = put(c, 9, nw.zone);
+          const was = { tempo: x.raw[4], zone: x.raw[9] };
+          const type = (r, k) => (nw.tempo && k[4] === was.tempo ? put(k, 4, nw.tempo) : k);
+          const p = get(x.row - 1);
+          if (p && p[0] === x.team && /^.(\d\d|\$\$)E/.test(p)) { let k = type(x.row - 1, p); if (old.side && nw.side && k[8] === old.side) k = put(k, 8, nw.side); set(x.row - 1, k); }
+          for (let r = x.row + 1; r <= x.row + 3; r++) {
+            const q = get(r); if (!q || q[0] === x.team || !/^[*a](\d\d|\$\$)[BD]/.test(q)) break;
+            let k = type(r, q); if (q[3] === 'D' && was.zone && k[9] === was.zone && nw.zone) k = put(k, 9, nw.zone);
+            set(r, k); if (q[3] === 'D') break;
+          }
+        } else throw new Error('questo tocco non ha un codice di combinazione');
+      }
+      set(x.row, c);
+    }
+    if (changes.length && now) {
+      const z = n => String(n).padStart(2, '0'), i = lines.findIndex(l => l.startsWith('LASTCHANGE-DAY:'));
+      if (i >= 0) lines[i] = `LASTCHANGE-DAY: ${z(now.getDate())}/${z(now.getMonth() + 1)}/${now.getFullYear()} ${z(now.getHours())}.${z(now.getMinutes())}.${z(now.getSeconds())}` + (lines[i].endsWith('\r') ? '\r' : '');
+    }
+    return { bin: lines.join('\n'), changes };
+  }
+  // Una seconda correzione sullo stesso tocco: per ogni riga resta il codice originale di partenza
+  function mergeChanges(old, add) {
+    const m = new Map((old || []).map(c => [c.d, { ...c }]));
+    for (const c of add) m.has(c.d) ? m.get(c.d).to = c.to : m.set(c.d, { ...c });
+    return [...m.values()].filter(c => c.from !== c.to);
+  }
 
   // Squadre presenti, prima quelle che compaiono in più partite (di solito l'avversario da studiare)
   function teams(matches) {
@@ -63,7 +116,7 @@ const MONT = (() => {
     else if (x.skill === 'R' || x.skill === 'E') { at = nextAttack(g.touches, i) || x; if (x.skill === 'R') tm = opt.timing.muro; }
     const tr = (opt.trims && opt.trims[x.id]) || [0, 0], t = at.t + ((opt.shift && opt.shift[g.fileName]) || 0);
     const start = Math.max(0, t - tm[0] - tr[0]), end = Math.max(start + 0.5, t + tm[1] + tr[1]);
-    return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, opp, edited: !!x.edited, linked: at !== x };
+    return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, opp, edited: !!(opt.orig && opt.orig[x.id]), linked: at !== x };
   }
 
   /* Ricerca libera: "*05A X5 V5", "*10 K1 K7", "aR#", "*S=", "*05A#+". Parti facoltative, nell'ordine:
@@ -125,6 +178,6 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, applyEdits, teams, sideOf, parseQuery, search, studio, norm, EVS, NOCODE };
+  return { match, rewrite, mergeChanges, teams, sideOf, parseQuery, search, studio, norm, NOCODE };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;

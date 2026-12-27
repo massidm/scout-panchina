@@ -64,8 +64,8 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
     <div class="rev"><div><video id="vid" playsinline></video><p class="hint err" id="vErr" hidden></p>
       <div class="row"><button id="pv" aria-label="Clip precedente">◀</button><button id="pp">Riproduci</button><button id="nx" aria-label="Clip successiva">▶</button><button id="rm">Togli</button><label><input type="checkbox" id="chain" checked> una dopo l’altra</label></div>
       <div class="row"><span>Questa clip:</span><button data-trim="b1">parte 1 s prima</button><button data-trim="b-1">1 s dopo</button><button data-trim="a1">finisce 1 s dopo</button><button data-trim="a-1">1 s prima</button></div>
-      <div class="row" id="edit"><span>Correggi:</span><label>numero <input type="text" id="eNum" inputmode="numeric" maxlength="2"></label><label>codice <input type="text" id="eCo" maxlength="2" autocomplete="off"></label><label>esito <select id="eEv"></select></label><button id="eOk">Correggi</button><button id="eUndo">Torna all’originale</button></div>
-      <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, X = togli o rimetti. Le correzioni valgono per tutti i montaggi e restano su questo computer. Il file .dvw non cambia.</p></div>
+      <div class="row" id="edit"><span>Correggi:</span><label>numero <input type="text" id="eNum" inputmode="numeric" maxlength="2"></label><label>codice <input type="text" id="eCo" maxlength="2" autocomplete="off"></label><button id="eOk">Correggi nel .dvw</button><button id="eUndo">Torna all’originale</button></div>
+      <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, X = togli o rimetti. Togliere una clip vale solo per quel montaggio. Una correzione viene scritta nel .dvw: la prima volta l’originale viene copiato in «Scout originali».</p><p class="hint" id="eMsg" role="status"></p></div>
       <div id="clips" tabindex="0" aria-label="Clip"></div></div></section>
   <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Tocca un nome per vedere e correggere le clip.</p><div class="jobs" id="jobs"></div>
     <div class="row"><button id="one">Prova con uno solo</button><button id="all" class="pri">Crea i montaggi scelti</button><button id="stop" hidden>Ferma</button></div>
@@ -81,10 +81,10 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SK = [['A', 'Attacco e alzata', 3, 2], ['S', 'Battuta', 1, 5], ['muro', 'Muro', 3, 2]];
   const EV = [['#', true], ['+', false], ['!', false]];
-  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set([MONT.NOCODE]), status: {}, busy: false, stop: false, src: new Map(), edits: {}, trims: {}, removed: {}, saved: [], view: null, cur: 0, urls: new Map() };
+  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set([MONT.NOCODE]), status: {}, busy: false, stop: false, src: new Map(), orig: {}, writing: false, trims: {}, removed: {}, saved: [], view: null, cur: 0, urls: new Map() };
   const SKN = { S: 'Battuta', R: 'Ricezione', E: 'Alzata', A: 'Attacco', B: 'Muro', D: 'Difesa', F: 'Free ball' };
   const KEY = () => 'montaggi:' + st.dir.name;
-  const keep = () => { try { localStorage.setItem(KEY(), JSON.stringify({ edits: st.edits, trims: st.trims, removed: st.removed, saved: st.saved })); } catch { msg('Chrome non salva le correzioni: valgono finché la pagina resta aperta.', true); } };
+  const keep = () => { try { localStorage.setItem(KEY(), JSON.stringify({ orig: st.orig, trims: st.trims, removed: st.removed, saved: st.saved })); } catch { msg('Chrome non salva le correzioni: valgono finché la pagina resta aperta.', true); } };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY())) || {}; } catch { return {}; } };
   const msg = (t, bad) => { $('#msg').textContent = t; $('#msg').className = bad ? 'hint err' : 'hint'; };
 
@@ -95,8 +95,8 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
   async function walk(dir, depth, path, out) {
     for await (const h of dir.values()) {
       if (h.name.startsWith('.')) continue;
-      if (h.kind === 'directory') { if (depth && !/^montaggi/i.test(h.name)) await walk(h, depth - 1, path + h.name + '/', out); }
-      else if (/\.(dvw|mp4|mov|m4v|mkv)$/i.test(h.name)) out.push({ h, name: h.name });
+      if (h.kind === 'directory') { if (depth && !/^(montaggi|scout originali)/i.test(h.name)) await walk(h, depth - 1, path + h.name + '/', out); }
+      else if (/\.(dvw|mp4|mov|m4v|mkv)$/i.test(h.name)) out.push({ h, dir, name: h.name });
     }
     return out;
   }
@@ -110,10 +110,10 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
       msg('Leggo la cartella…');
       const files = await walk(dir, 2, '', []);
       const games = [];
-      for (const f of files.filter(f => /\.dvw$/i.test(f.name))) games.push(MONT.match(decode(await (await f.h.getFile()).arrayBuffer()), f.name));
+      for (const f of files.filter(f => /\.dvw$/i.test(f.name))) games.push(Object.assign(MONT.match(decode(await (await f.h.getFile()).arrayBuffer()), f.name), { file: f }));
       Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), off: new Set([MONT.NOCODE]), status: {}, src: new Map(), view: null });
       for (const u of st.urls.values()) URL.revokeObjectURL(u); st.urls.clear(); $('#vid').removeAttribute('src'); $('#rev').hidden = true;
-      const k = load(); st.edits = k.edits || {}; st.trims = k.trims || {}; st.removed = k.removed || {}; st.saved = k.saved || [];
+      const k = load(); st.orig = k.orig || {}; st.trims = k.trims || {}; st.removed = k.removed || {}; st.saved = k.saved || [];
       $('#where').textContent = dir.name;
       if (!games.length) { for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = true; msg('In questa cartella non ci sono file .dvw.', true); return; }
       for (const g of games) g.pick = st.videos.findIndex(v => MONT.norm(v.name) === MONT.norm(g.video));
@@ -122,27 +122,26 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
       $('#gRows').innerHTML = games.map((g, i) => `<tr><td>${esc(g.fileName)}</td><td><select data-pick="${i}" aria-label="Video di ${esc(g.fileName)}"><option value="-1">nessuno</option>${st.videos.map((v, j) => `<option value="${j}"${j === g.pick ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></td><td><input type="number" step="0.5" value="0" data-shift="${i}" aria-label="Sposta ${esc(g.fileName)}"></td></tr>`).join('');
       $('#team').innerHTML = MONT.teams(games).map(t => `<option value="${esc(t.name)}">${esc(t.name)}${games.length > 1 ? ` (${t.n} ${t.n === 1 ? 'partita' : 'partite'})` : ''}</option>`).join('');
       for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = false;
+      const lost = Object.keys(k.edits || {}).length; if (lost) msg(`${lost} correzioni fatte con la versione precedente non sono nel .dvw: vanno rifatte.`, true);
       $('#games').open = miss > 0; filters(); plan();
     } catch (e) { msg('Lettura non riuscita: ' + e.message, true); }
   };
 
-  const esito = Object.fromEntries([...MONT.EVS].map(e => [e, e]));
-  $('#eEv').innerHTML = Object.keys(esito).map(e => `<option>${e}</option>`).join('');
   const team = () => $('#team').value;
   function options() {
     const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
     const timing = {}; for (const [k, , b, a] of SK) timing[k] = [Math.max(0, num('#b' + k, b)), Math.max(0.5, num('#a' + k, a))];
     const shift = {}; document.querySelectorAll('[data-shift]').forEach(e => { shift[st.games[+e.dataset.shift].fileName] = parseFloat(e.value) || 0; });
-    return { timing, shift, recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), joinHigh: num('#join', 0), trims: st.trims, removed: st.removed, saved: st.saved };
+    return { timing, shift, recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), joinHigh: num('#join', 0), orig: st.orig, trims: st.trims, removed: st.removed, saved: st.saved };
   }
   const live = clips => clips.filter(c => !c.off);
   function plan() {
-    const o = options(); st.eg = MONT.applyEdits(st.games, st.edits);
+    const o = options(); 
     const has = j => { j.clips = j.clips.filter(c => st.games[c.game].pick >= 0); return j.clips.length; };
-    st.jobs = MONT.studio(st.eg, team(), o).filter(has);
+    st.jobs = MONT.studio(st.games, team(), o).filter(has);
     if (st.view) {
       const id = st.view.clips[st.cur]?.id; let v;
-      if (st.view.q !== undefined && !st.view.job) { v = { name: st.view.name, q: st.view.q, clips: MONT.search(st.eg, team(), st.view.q, o).clips }; has(v); const rm = st.removed[v.name] || {}; for (const c of v.clips) c.off = !!rm[c.id]; }
+      if (st.view.q !== undefined && !st.view.job) { v = { name: st.view.name, q: st.view.q, clips: MONT.search(st.games, team(), st.view.q, o).clips }; has(v); const rm = st.removed[v.name] || {}; for (const c of v.clips) c.off = !!rm[c.id]; }
       else { v = st.jobs.find(j => j.name === st.view.name); if (v) v = { ...v, job: true }; }
       if (v && v.clips.length) { const i = v.clips.findIndex(c => c.id === id); st.view = v; st.cur = i >= 0 ? i : Math.min(st.cur, v.clips.length - 1); if (i < 0) cue(false); }
       else { st.view = null; $('#vid').pause(); }
@@ -177,7 +176,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
   for (const id of ['#fNum', '#fSk', '#fCo']) $(id).addEventListener('change', () => { $('#q').value = ('*' + $('#fNum').value + $('#fSk').value + ' ' + $('#fCo').value).trim(); find(); });
   function find() {
     const q = $('#q').value.trim(); if (!q) { $('#qMsg').textContent = 'Scrivi un codice o scegli dai menu.'; return null; }
-    const r = MONT.search(st.eg, team(), q, options()), n = r.clips.filter(c => st.games[c.game].pick >= 0).length;
+    const r = MONT.search(st.games, team(), q, options()), n = r.clips.filter(c => st.games[c.game].pick >= 0).length;
     $('#qMsg').textContent = r.error ? r.error + '.' : n ? `${n} clip.` : 'Nessuna clip con questo codice.';
     return n ? q : null;
   }
@@ -202,7 +201,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
   /* revisione */
   const vid = $('#vid'); let loaded = -1, raf = 0;
   const cur = () => st.view && st.view.clips[st.cur];
-  function show(v) { st.view = v; st.cur = 0; $('#rev').hidden = false; plan(); if (st.view) { cue(true); $('#rev').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  function show(v) { $('#eMsg').textContent = ''; st.view = v; st.cur = 0; $('#rev').hidden = false; plan(); if (st.view) { cue(true); $('#rev').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
   const label = c => { const p = st.games[c.game].players[(MONT.sideOf(st.games[c.game], team()) === '*') !== c.opp ? '*' : 'a'].find(x => x.num === c.num); return `${c.num} ${p ? p.surname : ''} ${SKN[c.skill]} ${c.combo}${c.ev}`.replace(/\s+/g, ' '); };
   const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   function drawRev() {
@@ -212,7 +211,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
     const top = $('#clips').scrollTop;
     $('#clips').innerHTML = v.clips.map((x, i) => `<div class="clip${i === st.cur ? ' cur' : ''}${x.off ? ' off' : ''}" data-i="${i}"><input type="checkbox" aria-label="Tieni la clip ${i + 1}"${x.off ? '' : ' checked'}${st.busy ? ' disabled' : ''}><span>${esc(label(x))}${x.edited ? ' ✎' : ''}</span><small>${st.games.length > 1 ? 'P' + (x.game + 1) + ' · ' : ''}set ${x.set} · ${clock(x.start)}</small></div>`).join('');
     $('#clips').scrollTop = top; $('#clips').children[st.cur]?.scrollIntoView({ block: 'nearest' });
-    if (c) { $('#rm').textContent = c.off ? 'Rimetti' : 'Togli'; $('#eNum').value = c.num; $('#eCo').value = c.combo; $('#eEv').value = c.ev; $('#eUndo').disabled = st.busy || !c.edited; }
+    if (c) { $('#rm').textContent = c.off ? 'Rimetti' : 'Togli'; $('#eNum').value = c.num; $('#eCo').value = c.combo; $('#eCo').disabled = st.busy || !/[AE]/.test(c.skill); $('#eOk').disabled = st.busy || st.writing; $('#eUndo').disabled = st.busy || st.writing || !c.edited; }
   }
   async function cue(play) {
     const c = cur(); if (!c) return; const i = st.games[c.game].pick;
@@ -228,7 +227,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
       vid.currentTime = n.start; if (play) await vid.play();
     } catch (e) { if (e.name !== 'AbortError') { $('#vErr').textContent = 'Video non disponibile: ' + e.message; $('#vErr').hidden = false; } }
   }
-  function go(i, play) { if (!st.view || i < 0 || i >= st.view.clips.length) return; st.cur = i; drawRev(); cue(play); }
+  function go(i, play) { $('#eMsg').textContent = ''; if (!st.view || i < 0 || i >= st.view.clips.length) return; st.cur = i; drawRev(); cue(play); }
   const next = d => { let i = st.cur + d; while (st.view && st.view.clips[i] && st.view.clips[i].off) i += d; return i; };
   const watch = () => { const c = cur(); if (c && !vid.paused && !vid.seeking && vid.currentTime >= c.end) { const n = next(1); if ($('#chain').checked && n < st.view.clips.length) go(n, true); else vid.pause(); } raf = vid.paused ? 0 : requestAnimationFrame(watch); };
   vid.onplay = () => { $('#pp').textContent = 'Pausa'; if (!raf) raf = requestAnimationFrame(watch); };
@@ -245,12 +244,43 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
     else if (e.key === 'x' || e.key === 'X') remove(st.cur);
   });
   document.querySelectorAll('[data-trim]').forEach(b => { b.onclick = () => { const c = cur(); if (!c) return; const k = b.dataset.trim, t = st.trims[c.id] || [0, 0], d = +k.slice(1); st.trims[c.id] = k[0] === 'b' ? [t[0] + d, t[1]] : [t[0], t[1] + d]; st.status = {}; keep(); plan(); cue(true); }; });
+  // scrive la correzione nel .dvw: rilegge il file, copia l'originale la prima volta, scrive, rilegge per controllo
+  async function writeFix(c, change) {
+    if (st.writing || st.busy) return; st.writing = true; drawRev(); $('#eMsg').className = 'hint'; $('#eMsg').textContent = 'Scrivo nel .dvw…';
+    const gi = c.game, g = st.games[gi], f = g.file;
+    try {
+      const buf = new Uint8Array(await (await f.h.getFile()).arrayBuffer());
+      let bin = ''; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode(...buf.subarray(i, i + 32768));
+      const fresh = MONT.match(decode(buf), g.fileName), r = MONT.rewrite(bin, fresh, c.id, change, new Date());
+      if (!r.changes.length) { $('#eMsg').textContent = 'Niente da correggere: i valori sono già questi.'; return; }
+      const out = Uint8Array.from(r.bin, ch => ch.charCodeAt(0));
+      const bk = await f.dir.getDirectoryHandle('Scout originali', { create: true });
+      const has = await bk.getFileHandle(f.name).then(h => h.getFile()).then(x => x.size > 0, () => false);
+      const put = async (h, data) => { const w = await h.createWritable(); await w.write(data); await w.close(); };
+      const same = async (h, data) => { const x = new Uint8Array(await (await h.getFile()).arrayBuffer()); return x.length === data.length && x.every((v, i) => v === data[i]); };
+      if (!has) { const h = await bk.getFileHandle(f.name, { create: true }); await put(h, buf); if (!await same(h, buf)) throw new Error('la copia dell’originale non è riuscita, il .dvw non è stato toccato'); }
+      await put(f.h, out);
+      if (!await same(f.h, out)) throw new Error('il file scritto non corrisponde: usa la copia in «Scout originali»');
+      const ng = MONT.match(decode(out), g.fileName), byRow = new Map(ng.touches.map(t => [t.row, t.id])), ids = new Map(fresh.touches.map(t => [t.id, byRow.get(t.row)]));
+      const to = k => ids.get(k) || k, remap = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), v]));
+      const left = change.undo ? [] : MONT.mergeChanges(st.orig[c.id], r.changes);
+      delete st.orig[c.id]; st.orig = remap(st.orig); if (left.length) st.orig[to(c.id)] = left;
+      st.trims = remap(st.trims); for (const k in st.removed) st.removed[k] = remap(st.removed[k]);
+      st.games[gi] = Object.assign(ng, { file: f, pick: g.pick });
+      if (st.view) for (const x of st.view.clips) if (x.game === gi) x.id = to(x.id);
+      st.status = {}; keep(); filters(); plan();
+      $('#eMsg').textContent = `Scritto in ${g.fileName}: ` + r.changes.sort((x, y) => x.d - y.d).map(x => `${x.from} → ${x.to}`).join(', ') + '.';
+    } catch (e) { $('#eMsg').className = 'hint err'; $('#eMsg').textContent = 'Correzione non scritta: ' + e.message + '.'; }
+    finally { st.writing = false; drawRev(); }
+  }
   $('#eOk').onclick = () => {
     const c = cur(); if (!c) return; const num = $('#eNum').value.trim(), co = $('#eCo').value.trim().toUpperCase();
-    if (!/^\d{1,2}$/.test(num) || (co && !/^[A-Z][A-Z0-9]$/.test(co))) { $('#vErr').textContent = 'Numero di una o due cifre, codice di due caratteri come X5 o K1.'; $('#vErr').hidden = false; return; }
-    st.edits[c.id] = { num: String(+num), combo: co, ev: $('#eEv').value }; st.status = {}; keep(); plan();
+    if (!/^\d{1,2}$/.test(num) || (co !== c.combo && !/^[A-Z][A-Z0-9]$/.test(co))) { $('#eMsg').className = 'hint err'; $('#eMsg').textContent = 'Numero di una o due cifre, codice di due caratteri come X5 o K1.'; return; }
+    const sd = (MONT.sideOf(st.games[c.game], team()) === '*') !== c.opp ? '*' : 'a';
+    if (!st.games[c.game].players[sd].some(p => p.num === String(+num))) { $('#eMsg').className = 'hint err'; $('#eMsg').textContent = `Il numero ${+num} non è nella rosa di questa partita.`; return; }
+    writeFix(c, { num: String(+num), ...(co !== c.combo ? { combo: co } : {}) });
   };
-  $('#eUndo').onclick = () => { const c = cur(); if (!c) return; delete st.edits[c.id]; st.status = {}; keep(); plan(); };
+  $('#eUndo').onclick = () => { const c = cur(); if (c && st.orig[c.id]) writeFix(c, { undo: st.orig[c.id] }); };
 
   const source = i => { const v = st.videos[i]; if (!st.src.has(i)) { const p = v.h.getFile().then(CUT.open); p.catch(() => st.src.delete(i)); st.src.set(i, p); } return st.src.get(i); };
   async function save(job, buffer) {
