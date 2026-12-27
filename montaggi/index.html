@@ -22,11 +22,14 @@ section,.sec{background:var(--panel);border:1px solid var(--line);border-radius:
 .hint{color:var(--mute);font-size:15px;margin:6px 0 0}.err{color:var(--err);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
 table{border-collapse:collapse}#games table{width:100%}#games td:nth-child(2){white-space:nowrap}#games td:nth-child(3){width:100%;max-width:0}#games td:last-child{padding-right:0}#games select{width:100%}td,th{padding:4px 14px 4px 0;text-align:left;font-weight:500}th{color:var(--mute);font-size:14px}
-.mask{display:grid;grid-template-columns:150px 1fr;border-top:1px solid var(--line);padding:4px 0;align-items:center}.mask>b{font-weight:600}.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:0 14px}@media(max-width:700px){.mask{grid-template-columns:1fr}}.jobs .j button{font-style:italic}
+.mask{display:grid;grid-template-columns:180px 1fr;border-top:1px solid var(--line);padding:4px 0;align-items:center}.mask>b{font-weight:600}.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:0 14px}@media(max-width:700px){.mask{grid-template-columns:1fr}}.jobs .j button{font-style:italic}
 .jobs label{display:flex;gap:8px;align-items:center;min-height:36px}.jobs input{width:20px;height:20px;accent-color:var(--acc)}
 .jobs span{flex:1}.jobs small{color:var(--mute)}.jobs .ok small{color:var(--acc);font-weight:600}.jobs .ko small{color:var(--err)}
 summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
 input[type=text]{font:inherit;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#boxes{gap:3px 3px;align-items:flex-end}#boxes label{display:grid;justify-items:center;font-size:13px;color:var(--mute)}#boxes div{display:flex}#boxes input{width:34px;padding:0;text-align:center;font-size:20px;font-weight:600;border-radius:4px;margin-right:-1px}
+#boxes label+label{margin-left:5px}#hints{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;min-height:36px;align-items:center}#hints button{min-height:34px;padding:0 10px;font-size:15px}#hints span{color:var(--mute);font-size:15px}
+.mask>b{display:flex;gap:8px;align-items:center}.mask>b input{width:20px;height:20px;flex:none;accent-color:var(--acc)}.mask.no .jobs{opacity:.45}
 #rev,#list{scroll-margin-top:80px}
 #q{width:260px;font-size:18px}
 .jobs div{display:flex;gap:8px;align-items:center;min-height:36px}.jobs button{flex:1;min-height:34px;padding:0 6px;border-color:transparent;background:none;text-align:left;font-weight:600}
@@ -57,20 +60,22 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
     <div class="row" id="evs"><span>Muro: come si muove quando l’altra squadra ha</span></div></details>
   <section id="find" hidden><h2>Ricerca libera</h2>
     <div class="row"><label>Squadra <select id="team"></select></label></div>
-    <div class="row"><input type="text" id="q" placeholder="*05A X5" aria-label="Codice da cercare" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <select id="fNum" aria-label="Giocatore"></select><select id="fSk" aria-label="Fondamentale"></select><select id="fCo" aria-label="Combinazione o chiamata"></select>
-      <button id="go">Vedi le clip</button><button id="add">Aggiungi ai montaggi</button></div>
+    <div id="boxes" class="row" role="group" aria-label="Ricerca per campi"></div>
+    <div id="hints"></div>
+    <div class="row"><label>Set <input type="text" id="fSet" inputmode="numeric" maxlength="5" placeholder="tutti" style="width:76px"></label><label>Rotazione <select id="fRot"></select></label><label>Rotazione avversari <select id="fORot"></select></label>
+      <button id="go" class="pri">Vedi le clip</button><button id="add">Aggiungi ai montaggi</button><button id="qClr">Svuota</button></div>
     <p class="hint" id="qMsg" role="status"></p>
-    <p class="hint"><b>*</b> è la squadra scelta, <b>a</b> i suoi avversari, anche se nello scout giocava fuori casa. Esempi: <b>*05A X5 V5</b>, <b>*08A 6</b> (X6 e V6), <b>*10 K1 K7</b>, <b>*05A#</b>, <b>aR#</b>.</p></section>
+    <details><summary style="font-size:16px;font-weight:500">Scrivi il codice, per cercare più palle insieme</summary><div class="row"><input type="text" id="q" placeholder="*05A X5 V5" aria-label="Codice da cercare" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="hint">Esempi: <b>*05A X5 V5</b>, <b>*10 K1 K7</b>, <b>aR#+</b>. Se scrivi qui, le caselle non contano.</p></details></section>
   <section id="rev" hidden><h2 id="revT"></h2>
     <div class="rev"><div><div id="stage"><video id="vid" playsinline></video><p id="over" hidden></p></div><p class="hint err" id="vErr" hidden></p>
-      <div class="row"><button id="pv" aria-label="Clip precedente">◀</button><button id="pp">Riproduci</button><button id="nx" aria-label="Clip successiva">▶</button><button id="rm">Togli</button><label><input type="checkbox" id="chain" checked> una dopo l’altra</label><label><input type="checkbox" id="whole"> punto intero</label><button id="full">Schermo intero</button></div>
+      <div class="row"><button id="pv" aria-label="Clip precedente">◀</button><button data-step="-2" title="Tasto ← o −">−2 s</button><button data-step="-f" title="Tasto ," aria-label="Indietro di un fotogramma">◂|</button><button id="pp">Riproduci</button><button data-step="f" title="Tasto ." aria-label="Avanti di un fotogramma">|▸</button><button data-step="2" title="Tasto → o +">+2 s</button><button id="nx" aria-label="Clip successiva">▶</button><button id="rm">Togli</button><label><input type="checkbox" id="chain" checked> una dopo l’altra</label><label><input type="checkbox" id="whole"> punto intero</label><button id="full">Schermo intero</button></div>
       <div class="row"><button id="mk">Segna</button><input type="text" id="note" placeholder="Nota (facoltativa)" aria-label="Nota sull’azione" maxlength="160"></div>
       <div class="row"><span>Questa clip:</span><button data-trim="b1">parte 1 s prima</button><button data-trim="b-1">1 s dopo</button><button data-trim="a1">finisce 1 s dopo</button><button data-trim="a-1">1 s prima</button></div>
       <div class="row" id="edit"><span>Correggi:</span><label>numero <input type="text" id="eNum" inputmode="numeric" maxlength="2"></label><label>codice <input type="text" id="eCo" maxlength="2" autocomplete="off"></label><button id="eOk">Correggi nel .dvw</button><button id="eUndo">Torna all’originale</button></div>
-      <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, X = togli o rimetti, S = segna, N = scrivi la nota, F = schermo intero. Le azioni segnate finiscono nel montaggio «Azioni segnate», con la nota scritta sul video. Togliere una clip vale solo per quel montaggio. Una correzione viene scritta nel .dvw: la prima volta l’originale viene copiato in «Scout originali».</p><p class="hint" id="eMsg" role="status"></p></div>
+      <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, ← → (o − +) = 2 secondi, virgola e punto = un fotogramma, X = togli o rimetti, S = segna, N = scrivi la nota, F = schermo intero. Le azioni segnate finiscono nel montaggio «Azioni segnate», con la nota scritta sul video. Togliere una clip vale solo per quel montaggio. Una correzione viene scritta nel .dvw: la prima volta l’originale viene copiato in «Scout originali».</p><p class="hint" id="eMsg" role="status"></p></div>
       <div id="clips" tabindex="0" aria-label="Clip"></div></div></section>
-  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Tocca un nome per vedere e correggere le clip.</p><div class="row" style="margin:0 0 8px"><button id="mAll">Tutti</button><button id="mNone">Nessuno</button><span class="hint" style="margin:0">«5 unite» mette insieme X5, V5 e le altre palle in quella zona, e sostituisce i montaggi divisi.</span></div><div id="jobs"></div>
+  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Spunta i giocatori e le palle che vuoi. Tocca il nome di una palla per vedere e correggere le clip.</p><div class="row" style="margin:0 0 8px"><button id="mAll">Tutti</button><button id="mNone">Nessuno</button><span class="hint" style="margin:0">«5 unite» mette insieme X5, V5 e le altre palle in quella zona, e sostituisce i montaggi divisi.</span></div><div id="jobs"></div>
     <div class="row"><button id="one">Prova con uno solo</button><button id="all" class="pri">Crea i montaggi scelti</button><button id="stop" hidden>Ferma</button></div>
     <div id="prog" hidden><p class="hint" id="pTxt" role="status"></p><progress id="pBar" max="1" value="0"></progress></div></section>
   <section id="res" hidden><h2>Risultato</h2><pre id="rTxt"></pre><div class="row"><button id="copy">Copia il risultato</button></div></section>
@@ -679,7 +684,7 @@ const MONT = (() => {
       // id legato al codice originale e al secondo, non alla riga: resta valido se nel .dvw si aggiungono altre righe
       const base = `${fileName}|${v}|${r[0]}`; seen[base] = (seen[base] || 0) + 1;
       touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, row, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
-        combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, t: +v });
+        combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, sp: { '*': (r[9] || '').trim(), a: (r[10] || '').trim() }, t: +v });
     });
     return { fileName, teams: p.teams, players: p.players, combos: Object.fromEntries(Object.entries(p.combos).map(([k, v]) => [k, { ...v, side: sides[k] || '' }])), calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
   }
@@ -820,7 +825,28 @@ const MONT = (() => {
     if (rest[4]) (rest[4].length === 1 ? digits : combos).push(rest[4]);
     return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos, digits };
   }
+  /* Ricerca per campi, come la riga di caselle di DataVolley: una casella per ogni posizione del codice.
+     f = { box: [15 caratteri, '' = qualsiasi], sets: "13", rot: rotazione della squadra scelta, orot: degli avversari } <-> testo "=…" (si salva) */
+  const packFields = f => '=' + Array.from({ length: 15 }, (_, i) => f.box[i] || '.').join('') + `|${f.sets || ''}|${f.rot || ''}|${f.orot || ''}`;
+  function readFields(q) { const p = q.slice(1).split('|'); return { box: [...p[0]].map(c => (c === '.' ? '' : c)), sets: p[1] || '', rot: p[2] || '', orot: p[3] || '' }; }
+  function fieldTest(f) {
+    const n1 = f.box[1], n2 = f.box[2], num = n1 && n2 ? n1 + n2 : n1 || n2 ? '0' + (n1 || n2) : '';
+    return (x, side) => {
+      const raw = x.raw.padEnd(15, '~');
+      if (f.box[0] && (f.box[0] === '*') !== (x.team === side)) return false;
+      if (num && raw.slice(1, 3) !== num) return false;
+      for (let i = 3; i < 15; i++) if (f.box[i] && raw[i] !== f.box[i]) return false;
+      if (f.sets && !f.sets.includes(String(x.set))) return false;
+      return !(f.rot && x.sp[side] !== f.rot) && !(f.orot && x.sp[side === '*' ? 'a' : '*'] !== f.orot);
+    };
+  }
   function search(matches, team, q, opt) {
+    if (typeof q === 'string' && q[0] === '=') {
+      const f = readFields(q), clips = []; if (![...f.box, f.sets, f.rot, f.orot].some(Boolean)) return { error: '', clips };
+      const test = fieldTest(f);
+      matches.forEach((g, gi) => { const side = sideOf(g, team); if (side && !(opt.skip && opt.skip.has(gi))) g.touches.forEach((x, i) => { if (test(x, side)) clips.push(clipOf(g, gi, i, side, opt)); }); });
+      return { clips };
+    }
     const known = new Set(matches.flatMap(g => [...Object.keys(g.combos), ...Object.keys(g.calls || {})]));
     const f = typeof q === 'string' ? parseQuery(q, known) : q;
     if (!f || f.error) return { error: f ? f.error : '', clips: [] };
@@ -866,7 +892,7 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, packFields, readFields, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;
 
@@ -1020,12 +1046,20 @@ const CUT = (() => {
     return { timing, shift, skip: new Set(st.games.map((g, i) => (g.use ? -1 : i)).filter(i => i >= 0)), recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), orig: st.orig, marks: st.marks, trims: st.trims, removed: st.removed, saved: st.saved };
   }
   // scelta dei montaggi: di norma tutti divisi; «unite» esclude le sue parti e viceversa
-  const picked = j => st.pick[j.name] ?? !(j.joined || j.name === MONT.NOCODE);
+  const typed = j => st.pick[j.name] ?? !(j.joined || j.name === MONT.NOCODE);
+  const playerOn = n => st.pick['giocatore ' + n] ?? true;
+  const picked = j => typed(j) && (j.order !== 0 || playerOn(j.num));
   function choose(name, on) {
-    st.pick[name] = on; if (!on) return;
     const j = st.jobs.find(x => x.name === name);
+    // spuntare una palla di un giocatore spento accende il giocatore con quella palla sola
+    if (on && j && j.order === 0 && !playerOn(j.num)) { for (const x of st.jobs) if (x.order === 0 && x.num === j.num) st.pick[x.name] = false; st.pick['giocatore ' + j.num] = true; }
+    st.pick[name] = on; if (!on) return;
     if (j && j.joined) for (const p of j.joined) st.pick[p] = false;
     for (const x of st.jobs) if (x.joined && x.joined.includes(name)) st.pick[x.name] = false;
+  }
+  function choosePlayer(n, on) {
+    st.pick['giocatore ' + n] = on; const js = st.jobs.filter(j => j.order === 0 && j.num === n);
+    if (on && !js.some(typed)) for (const j of js) st.pick[j.name] = !j.joined;
   }
   const surname = n => { for (const g of st.games) { const sd = g.use && MONT.sideOf(g, team()), p = sd && g.players[sd].find(x => x.num === n); if (p) return p.surname; } return ''; };
   const live = clips => clips.filter(c => !c.off);
@@ -1049,17 +1083,18 @@ const CUT = (() => {
     $('#lTitle').textContent = `Montaggi: ${on.length} scelti, ${all.length} clip, ${Math.round(sec / 60)} minuti di video`;
     const cell = j => { const s = st.status[j.name], n = live(j.clips).length, cut = j.clips.length - n;
       const name = j.joined ? j.name.slice(6) + ' unite' : j.order === 0 ? j.name.slice(6) : j.name;
-      return `<div class="${s ? s.c : ''}${j.joined ? ' j' : ''}"><input type="checkbox" data-job="${esc(j.name)}" aria-label="Crea ${esc(j.name)}"${picked(j) ? ' checked' : ''}${st.busy ? ' disabled' : ''}><button data-view="${esc(j.name)}" aria-pressed="${!!(st.view && st.view.job && st.view.name === j.name)}"${j.joined ? ` title="${esc(j.joined.map(x => x.slice(6)).join(' + '))}"` : ''}>${esc(name)}</button><small>${esc(s ? s.t : n + ' clip' + (cut ? `, ${cut} tolte` : ''))}</small>${j.q ? `<button class="x" data-del="${esc(j.name)}" aria-label="Elimina la ricerca ${esc(j.name)}">✕</button>` : ''}</div>`; };
+      return `<div class="${s ? s.c : ''}${j.joined ? ' j' : ''}"><input type="checkbox" data-job="${esc(j.name)}" aria-label="Crea ${esc(j.name)}"${typed(j) ? ' checked' : ''}${st.busy ? ' disabled' : ''}><button data-view="${esc(j.name)}" aria-pressed="${!!(st.view && st.view.job && st.view.name === j.name)}"${j.joined ? ` title="${esc(j.joined.map(x => x.slice(6)).join(' + '))}"` : ''}>${esc(name)}</button><small>${esc(s ? s.t : n + ' clip' + (cut ? `, ${cut} tolte` : ''))}</small>${j.q ? `<button class="x" data-del="${esc(j.name)}" aria-label="Elimina la ricerca ${esc(j.name)}">✕</button>` : ''}</div>`; };
     const rows = [];
-    for (const n of [...new Set(st.jobs.filter(j => j.order === 0).map(j => j.num))].sort((a, b) => a - b)) rows.push([`${n} ${surname(n)}`, st.jobs.filter(j => j.order === 0 && j.num === n)]);
+    for (const n of [...new Set(st.jobs.filter(j => j.order === 0).map(j => j.num))].sort((a, b) => a - b)) rows.push([`${n} ${surname(n)}`, st.jobs.filter(j => j.order === 0 && j.num === n), n]);
     rows.push(['Battute', st.jobs.filter(j => j.order === 1)], ['Muro', st.jobs.filter(j => j.order === 2)], ['Ricerche', st.jobs.filter(j => j.order === 3)], ['Da sistemare', st.jobs.filter(j => j.order === 4)], ['Seduta video', st.jobs.filter(j => j.order === 5)]);
-    $('#jobs').innerHTML = rows.filter(r => r[1].length).map(([l, js]) => `<div class="mask"><b>${esc(l)}</b><div class="jobs">${js.map(cell).join('')}</div></div>`).join('');
+    $('#jobs').innerHTML = rows.filter(r => r[1].length).map(([l, js, n]) => `<div class="mask${n && !playerOn(n) ? ' no' : ''}"><b>${n ? `<input type="checkbox" data-pl="${n}" aria-label="Montaggi di attacco del ${esc(l)}"${playerOn(n) ? ' checked' : ''}${st.busy ? ' disabled' : ''}>` : ''}${esc(l)}</b><div class="jobs">${js.map(cell).join('')}</div></div>`).join('');
     $('#one').disabled = $('#all').disabled = st.busy || !on.length; $('#stop').hidden = !st.busy; $('#open').disabled = st.busy;
     document.querySelectorAll('#games input,#mine,#mAll,#mNone,#games select,#opts input,#find input,#find select,#find button,#edit input,#edit select,#edit button,[data-trim],#rm').forEach(e => { e.disabled = st.busy; });
   }
   document.addEventListener('change', e => {
     const d = e.target.dataset;
     if (d.job !== undefined) { choose(d.job, e.target.checked); keep(); draw(); return; }
+    if (d.pl !== undefined) { choosePlayer(d.pl, e.target.checked); keep(); draw(); return; }
     if (d.use !== undefined) st.games[+d.use].use = e.target.checked;
     if (e.target.id === 'mine') {
       try { localStorage.setItem('montaggi-squadra', e.target.value); } catch {}
@@ -1073,31 +1108,80 @@ const CUT = (() => {
     if (e.target.id === 'team' || e.target.closest('#games,#opts')) { st.status = {}; plan(); }
   });
 
-  /* ricerca libera */
+  /* ricerca libera: caselle come in DataVolley, con i valori possibili della casella attiva */
+  const ZONE = [...'123456789'].map(z => [z, 'zona ' + z]);
+  const HIT = { A: [['H', 'forte'], ['P', 'piazzata'], ['T', 'pallonetto']], B: [['A', 'assist'], ['T', 'tentativo']], R: [['L', 'a sinistra'], ['R', 'a destra'], ['W', 'bassa'], ['O', 'palleggio'], ['M', 'centrale']], D: [['S', 'su attacco'], ['C', 'copertura'], ['B', 'dopo muro'], ['E', 'emergenza']] };
+  const GROUPS = [['Sq', 0, 1], ['Num', 1, 2], ['Fond', 3, 1], ['Tipo', 4, 1], ['Val', 5, 1], ['Comb', 6, 2], ['Lato', 8, 1], ['Da', 9, 1], ['A', 10, 2], ['Colpo', 12, 1], ['Muro', 13, 1], ['Spec', 14, 1]];
+  const LONG = { Sq: 'squadra', Num: 'numero di maglia', Fond: 'fondamentale', Tipo: 'tipo di palla', Val: 'valutazione', Comb: 'combinazione o chiamata', Lato: 'lato dell’alzata', Da: 'zona di partenza', A: 'zona di arrivo e sottozona', Colpo: 'tipo di colpo', Muro: 'giocatori a muro o in ricezione', Spec: 'codice speciale' };
+  $('#boxes').innerHTML = GROUPS.map(([l, at, n]) => `<label title="${LONG[l]}">${l}<div>${Array.from({ length: n }, (_, k) => `<input type="text" maxlength="1" data-b="${at + k}" aria-label="${LONG[l]}${n > 1 ? ', ' + (k + 1) : ''}" autocomplete="off" autocapitalize="off" spellcheck="false">`).join('')}</div></label>`).join('');
+  $('#fRot').innerHTML = $('#fORot').innerHTML = '<option value="">tutte</option>' + [1, 2, 3, 4, 5, 6].map(r => `<option value="${r}">P${r}</option>`).join('');
+  const box = i => $(`[data-b="${i}"]`);
+  const VALID = { 0: /[*a]/, 1: /\d/, 2: /\d/, 3: /[SREABDF]/, 4: /[HMQTUNO]/, 5: /[#+!\-/=]/, 6: /[A-Z]/, 7: /[A-Z0-9]/, 8: /[FBCPS]/, 9: /\d/, 10: /\d/, 11: /[A-D]/, 12: /[A-Z]/, 13: /\d/, 14: /[A-Z]/ };
+  let combos = [], nums = [];
   function filters() {
-    const nums = new Map(), combos = new Set();
-    for (const g of st.games) { const sd = MONT.sideOf(g, team()); if (!sd) continue; for (const p of g.players[sd]) nums.set(p.num, p.surname); for (const x of g.touches) if (x.team === sd && x.combo) combos.add(x.combo); }
-    $('#fNum').innerHTML = '<option value="">tutti i giocatori</option>' + [...nums].sort((a, b) => a[0] - b[0]).map(([n, l]) => `<option value="${n.padStart(2, '0')}">${n} ${esc(l)}</option>`).join('');
-    $('#fSk').innerHTML = '<option value="">tutti i fondamentali</option>' + Object.entries(SKN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-    $('#fCo').innerHTML = '<option value="">tutte le palle</option>' + [...combos].sort().map(c => `<option>${esc(c)}</option>`).join('');
+    const m = new Map(), c = new Map();
+    for (const g of st.games) { const sd = g.use && MONT.sideOf(g, team()); if (!sd) continue; for (const p of g.players[sd]) m.set(p.num, p.surname); for (const x of g.touches) if (x.team === sd && x.combo) c.set(x.combo, x.skill); }
+    nums = [...m].sort((a, b) => a[0] - b[0]); combos = [...c].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (!box(0).value) box(0).value = '*';
   }
-  for (const id of ['#fNum', '#fSk', '#fCo']) $(id).addEventListener('change', () => { $('#q').value = ('*' + $('#fNum').value + $('#fSk').value + ' ' + $('#fCo').value).trim(); find(); });
+  let hintAt = 0;
+  function hints(i) {
+    hintAt = i; const sk = box(3).value; let l = [];
+    if (i === 0) l = [['*', 'squadra scelta'], ['a', 'avversari']];
+    else if (i < 3) l = box(0).value === 'a' ? [] : nums.map(([n, s]) => [n.padStart(2, '0'), s]);
+    else if (i === 3) l = Object.entries(SKN);
+    else if (i === 4) l = [['H', 'alta'], ['T', 'spinta'], ['M', 'mezza'], ['Q', 'veloce'], ['U', 'super'], ['O', 'altro']];
+    else if (i === 5) l = [['#', 'perfetto / punto'], ['+', 'positivo'], ['!', ''], ['-', 'negativo'], ['/', ''], ['=', 'errore']];
+    else if (i < 8) l = [...combos.filter(([, k]) => !sk || k === sk).map(([c]) => [c, '']), ...(sk && sk !== 'A' ? [] : [...new Set(combos.filter(([c, k]) => k === 'A' && /\d/.test(c[1])).map(([c]) => c[1]))].sort().map(z => [' ' + z, 'tutte le ' + z]))];
+    else if (i === 8) l = [['F', 'avanti'], ['C', 'centro'], ['B', 'dietro'], ['P', 'pipe'], ['S', 'palleggiatore']];
+    else if (i === 11) l = [...'ABCD'].map(x => [x, '']);
+    else if (i < 11) l = ZONE;
+    else if (i === 12) l = HIT[sk] || [];
+    else if (i === 13) l = sk === 'A' || sk === 'B' ? [['0', 'senza muro'], ['1', 'a uno'], ['2', 'a due'], ['3', 'a tre'], ...(sk === 'B' ? [['4', 'muro a buco']] : [])] : [];
+    const start = i === 2 ? 1 : i === 7 ? 6 : i;
+    $('#hints').innerHTML = l.length ? l.map(([v, t]) => `<button data-put="${esc(v)}" data-at="${start}" tabindex="-1"><b>${esc(v.trim())}</b> ${esc(t)}</button>`).join('') : '<span>Scrivi il valore, o lascia vuoto per non filtrare.</span>';
+  }
+  const fields = () => ({ box: Array.from({ length: 15 }, (_, i) => box(i).value), sets: $('#fSet').value.replace(/\D/g, ''), rot: $('#fRot').value, orot: $('#fORot').value });
+  const query = () => { const t = $('#q').value.trim(); if (t) return t; const f = fields(); return f.box.slice(1).some(Boolean) || f.sets || f.rot || f.orot ? MONT.packFields(f) : ''; };
+  // come si legge una ricerca: "05A X5 set 1 P3"
+  const say = q => { if (q[0] !== '=') return q; const f = MONT.readFields(q), b = i => f.box[i] || '';
+    const tail = [8, 9, 10, 11, 12, 13, 14].filter(b).map(i => ({ 8: 'lato ', 9: 'da ', 10: 'a ', 11: '', 12: 'colpo ', 13: 'muro ', 14: 'spec ' }[i] + b(i))).join(' ');
+    return [b(0) + (b(1) || b(2) ? (b(1) && b(2) ? b(1) + b(2) : '0' + b(1) + b(2)) : '') + b(3) + b(4) + b(5), b(6) + b(7), tail, f.sets && 'set ' + f.sets, f.rot && 'P' + f.rot, f.orot && 'avv P' + f.orot].filter(Boolean).join(' '); };
   function find() {
-    const q = $('#q').value.trim(); if (!q) { $('#qMsg').textContent = 'Scrivi un codice o scegli dai menu.'; return null; }
+    const q = query(); if (!q) { $('#qMsg').textContent = 'Riempi almeno una casella oltre alla squadra.'; return null; }
     const r = MONT.search(st.games, team(), q, options()), n = r.clips.filter(c => st.games[c.game].pick >= 0).length;
-    $('#qMsg').textContent = r.error ? r.error + '.' : n ? `${n} clip.` : 'Nessuna clip con questo codice.';
+    $('#qMsg').textContent = r.error ? r.error + '.' : n ? `${say(q)}: ${n} clip.` : 'Nessuna clip con questi campi.';
     return n ? q : null;
   }
-  $('#q').addEventListener('input', () => { $('#q').value.trim() ? find() : ($('#qMsg').textContent = ''); });
-  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); });
-  $('#go').onclick = () => { const q = find(); if (q) show({ name: 'Ricerca ' + q, q, clips: [] }); };
+  const live2 = () => { query() ? find() : ($('#qMsg').textContent = ''); };
+  $('#boxes').addEventListener('focusin', e => { if (e.target.dataset.b) { hints(+e.target.dataset.b); e.target.select(); } });
+  $('#boxes').addEventListener('beforeinput', e => {
+    const i = +e.target.dataset.b; if (!e.data) return; e.preventDefault();
+    let c = e.data.slice(-1); c = i === 0 ? c.toLowerCase() : c.toUpperCase();
+    if (c === ' ') { e.target.value = ''; box(Math.min(14, i + 1)).focus(); live2(); return; }
+    if (!VALID[i].test(c)) return;
+    e.target.value = c; if (i < 14) box(i + 1).focus(); else hints(i); live2();
+  });
+  $('#boxes').addEventListener('input', live2);
+  $('#boxes').addEventListener('keydown', e => {
+    const i = +e.target.dataset.b;
+    if (e.key === 'Enter') $('#go').click();
+    else if (e.key === 'ArrowRight' && i < 14) { e.preventDefault(); box(i + 1).focus(); }
+    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); box(i - 1).focus(); }
+    else if (e.key === 'Backspace' && !e.target.value && i > 0) { e.preventDefault(); box(i - 1).value = ''; box(i - 1).focus(); live2(); }
+  });
+  $('#hints').addEventListener('mousedown', e => { const b = e.target.closest('[data-put]'); if (!b) return; e.preventDefault(); const at = +b.dataset.at, v = b.dataset.put; [...v].forEach((c, k) => { box(at + k).value = c.trim(); }); box(Math.min(14, at + v.length)).focus(); live2(); });
+  for (const id of ['#fSet', '#q']) { $(id).addEventListener('input', live2); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); }); }
+  for (const id of ['#fRot', '#fORot']) $(id).addEventListener('change', live2);
+  $('#qClr').onclick = () => { for (let i = 1; i < 15; i++) box(i).value = ''; box(0).value = '*'; $('#q').value = $('#fSet').value = $('#fRot').value = $('#fORot').value = ''; $('#qMsg').textContent = ''; box(1).focus(); };
+  $('#go').onclick = () => { const q = find(); if (q) show({ name: 'Ricerca ' + say(q), q, clips: [] }); };
   $('#add').onclick = () => {
     const q = find(); if (!q) return;
     // nome di file valido su Mac e Windows
-    const base = q.replace(/^\*\s*/, '').replace(/^a(?=\s*[\dSREABDF])/, 'avv ').replace(/#/g, ' perf').replace(/\+/g, ' pos').replace(/!/g, ' escl').replace(/=/g, ' err').replace(/\//g, ' slash').replace(/[^\p{L}\p{N} _-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'Ricerca';
+    const base = say(q).replace(/^\*\s*/, '').replace(/^a(?=\s*[\dSREABDF])/, 'avv ').replace(/#/g, ' perf').replace(/\+/g, ' pos').replace(/!/g, ' escl').replace(/=/g, ' err').replace(/\//g, ' slash').replace(/[^\p{L}\p{N} _-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'Ricerca';
     let name = base, i = 2; while (st.jobs.some(j => j.name.toLowerCase() === name.toLowerCase()) || st.saved.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${base} (${i++})`;
     st.saved.push({ name, q });
-    const old = st.removed['Ricerca ' + q]; if (old) st.removed[name] = { ...old };
+    const old = st.removed['Ricerca ' + say(q)]; if (old) st.removed[name] = { ...old };
     keep(); plan(); $('#qMsg').textContent = `Aggiunto ai montaggi come «${name}».`;
   };
   document.addEventListener('click', e => {
@@ -1107,7 +1191,7 @@ const CUT = (() => {
   });
 
   /* revisione */
-  const vid = $('#vid'); let loaded = -1, raf = 0;
+  const vid = $('#vid'); let loaded = -1, raf = 0, free = false; // free = mi sono spostato a mano fuori dalla clip: niente stop automatico
   const cur = () => st.view && st.view.clips[st.cur];
   function show(v) { $('#eMsg').textContent = ''; st.view = v; st.cur = 0; $('#rev').hidden = false; plan(); if (st.view) { cue(true); $('#rev').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
   const label = c => { const p = st.games[c.game].players[c.side].find(x => x.num === c.num); return `${c.num} ${p ? p.surname : ''} ${SKN[c.skill]} ${c.combo}${c.ev}`.replace(/\s+/g, ' '); };
@@ -1135,15 +1219,15 @@ const CUT = (() => {
         await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('Chrome non riproduce questo video')); });
       }
       const n = cur(); if (!n || st.games[n.game].pick !== loaded) return;
-      vid.currentTime = n.start; if (play) await vid.play();
+      free = false; vid.currentTime = n.start; if (play) await vid.play();
     } catch (e) { if (e.name !== 'AbortError') { $('#vErr').textContent = 'Video non disponibile: ' + e.message; $('#vErr').hidden = false; } }
   }
   function go(i, play) { $('#eMsg').textContent = ''; if (!st.view || i < 0 || i >= st.view.clips.length) return; st.cur = i; drawRev(); cue(play); }
   const next = d => { let i = st.cur + d; while (st.view && st.view.clips[i] && st.view.clips[i].off) i += d; return i; };
-  const watch = () => { const c = cur(); if (c && !vid.paused && !vid.seeking && vid.currentTime >= c.end) { const n = next(1); if ($('#chain').checked && n < st.view.clips.length) go(n, true); else vid.pause(); } raf = vid.paused ? 0 : requestAnimationFrame(watch); };
+  const watch = () => { const c = cur(); if (c && !vid.paused && !vid.seeking && !free && vid.currentTime >= c.end) { const n = next(1); if ($('#chain').checked && n < st.view.clips.length) go(n, true); else vid.pause(); } raf = vid.paused ? 0 : requestAnimationFrame(watch); };
   vid.onplay = () => { $('#pp').textContent = 'Pausa'; if (!raf) raf = requestAnimationFrame(watch); };
   vid.onpause = () => { $('#pp').textContent = 'Riproduci'; };
-  const toggle = () => { const c = cur(); if (!c) return; if (!vid.paused) vid.pause(); else if (loaded !== st.games[c.game].pick || vid.currentTime < c.start - 0.1 || vid.currentTime >= c.end - 0.05) cue(true); else vid.play(); };
+  const toggle = () => { const c = cur(); if (!c) return; if (!vid.paused) vid.pause(); else if (loaded !== st.games[c.game].pick) cue(true); else if (free) vid.play(); else if (vid.currentTime < c.start - 0.1 || vid.currentTime >= c.end - 0.05) cue(true); else vid.play(); };
   function remove(i) { const c = st.view.clips[i], m = st.removed[st.view.name] ||= {}; if (st.busy) return; m[c.id] ? delete m[c.id] : m[c.id] = true; st.status = {}; keep(); plan(); }
   function mark() {
     const c = cur(); if (!c || st.busy || st.writing) return;
@@ -1158,6 +1242,16 @@ const CUT = (() => {
   $('#whole').onchange = () => { plan(); cue(true); };
   const full = () => { document.fullscreenElement ? document.exitFullscreen() : $('#stage').requestFullscreen().catch(() => {}); };
   $('#full').onclick = full;
+  async function step(k) {
+    const c = cur(); if (!c || loaded !== st.games[c.game].pick) return;
+    let t;
+    if (/f/.test(k)) {
+      vid.pause(); let fps = 25; try { fps = (await source(loaded)).fps || 25; } catch {}
+      t = (Math.floor(vid.currentTime * fps + 0.01) + (k === 'f' ? 1 : -1) + 0.5) / fps; // a metà fotogramma: niente errori di arrotondamento
+    } else t = vid.currentTime + +k;
+    t = Math.min(Math.max(0, t), vid.duration || t); free = t < c.start - 0.1 || t >= c.end - 0.05; vid.currentTime = t;
+  }
+  document.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => step(b.dataset.step); });
   $('#pp').onclick = toggle; $('#pv').onclick = () => go(st.cur - 1, true); $('#nx').onclick = () => go(st.cur + 1, true); $('#rm').onclick = () => remove(st.cur);
   $('#clips').onclick = e => { const d = e.target.closest('.clip'); if (!d) return; e.target.tagName === 'INPUT' ? remove(+d.dataset.i) : go(+d.dataset.i, true); };
   document.addEventListener('keydown', e => {
@@ -1165,6 +1259,10 @@ const CUT = (() => {
     if (e.key === ' ' && !e.target.matches('button,input')) { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); go(st.cur + 1, true); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); go(st.cur - 1, true); }
+    else if (e.key === 'ArrowRight' || e.key === '+') { e.preventDefault(); step('2'); }
+    else if (e.key === 'ArrowLeft' || e.key === '-') { e.preventDefault(); step('-2'); }
+    else if (e.key === '.') step('f');
+    else if (e.key === ',') step('-f');
     else if (/^x$/i.test(e.key)) remove(st.cur);
     else if (/^s$/i.test(e.key)) mark();
     else if (/^f$/i.test(e.key)) full();
@@ -1248,8 +1346,8 @@ const CUT = (() => {
   const chosen = () => st.jobs.filter(j => picked(j) && live(j.clips).length);
   $('#all').onclick = () => run(chosen());
   $('#one').onclick = () => run([chosen().reduce((a, b) => live(b.clips).length > live(a.clips).length && b.folder === 'Attaccanti' ? b : a)]);
-  $('#mAll').onclick = () => { for (const j of st.jobs) st.pick[j.name] = !(j.joined || j.name === MONT.NOCODE); keep(); draw(); };
-  $('#mNone').onclick = () => { for (const j of st.jobs) st.pick[j.name] = false; keep(); draw(); };
+  $('#mAll').onclick = () => { for (const j of st.jobs) { st.pick[j.name] = !(j.joined || j.name === MONT.NOCODE); if (j.order === 0) st.pick['giocatore ' + j.num] = true; } keep(); draw(); };
+  $('#mNone').onclick = () => { for (const j of st.jobs) { st.pick[j.name] = false; if (j.order === 0) st.pick['giocatore ' + j.num] = false; } keep(); draw(); };
   $('#stop').onclick = () => { st.stop = true; $('#stop').hidden = true; $('#pTxt').textContent = 'Mi fermo appena finiti i montaggi in corso…'; };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#rTxt').textContent); $('#copy').textContent = 'Copiato'; setTimeout(() => { $('#copy').textContent = 'Copia il risultato'; }, 2000); } catch { getSelection().selectAllChildren($('#rTxt')); } };
 })();

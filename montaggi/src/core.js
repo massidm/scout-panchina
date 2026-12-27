@@ -25,7 +25,7 @@ const MONT = (() => {
       // id legato al codice originale e al secondo, non alla riga: resta valido se nel .dvw si aggiungono altre righe
       const base = `${fileName}|${v}|${r[0]}`; seen[base] = (seen[base] || 0) + 1;
       touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, row, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
-        combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, t: +v });
+        combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, sp: { '*': (r[9] || '').trim(), a: (r[10] || '').trim() }, t: +v });
     });
     return { fileName, teams: p.teams, players: p.players, combos: Object.fromEntries(Object.entries(p.combos).map(([k, v]) => [k, { ...v, side: sides[k] || '' }])), calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
   }
@@ -166,7 +166,28 @@ const MONT = (() => {
     if (rest[4]) (rest[4].length === 1 ? digits : combos).push(rest[4]);
     return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos, digits };
   }
+  /* Ricerca per campi, come la riga di caselle di DataVolley: una casella per ogni posizione del codice.
+     f = { box: [15 caratteri, '' = qualsiasi], sets: "13", rot: rotazione della squadra scelta, orot: degli avversari } <-> testo "=…" (si salva) */
+  const packFields = f => '=' + Array.from({ length: 15 }, (_, i) => f.box[i] || '.').join('') + `|${f.sets || ''}|${f.rot || ''}|${f.orot || ''}`;
+  function readFields(q) { const p = q.slice(1).split('|'); return { box: [...p[0]].map(c => (c === '.' ? '' : c)), sets: p[1] || '', rot: p[2] || '', orot: p[3] || '' }; }
+  function fieldTest(f) {
+    const n1 = f.box[1], n2 = f.box[2], num = n1 && n2 ? n1 + n2 : n1 || n2 ? '0' + (n1 || n2) : '';
+    return (x, side) => {
+      const raw = x.raw.padEnd(15, '~');
+      if (f.box[0] && (f.box[0] === '*') !== (x.team === side)) return false;
+      if (num && raw.slice(1, 3) !== num) return false;
+      for (let i = 3; i < 15; i++) if (f.box[i] && raw[i] !== f.box[i]) return false;
+      if (f.sets && !f.sets.includes(String(x.set))) return false;
+      return !(f.rot && x.sp[side] !== f.rot) && !(f.orot && x.sp[side === '*' ? 'a' : '*'] !== f.orot);
+    };
+  }
   function search(matches, team, q, opt) {
+    if (typeof q === 'string' && q[0] === '=') {
+      const f = readFields(q), clips = []; if (![...f.box, f.sets, f.rot, f.orot].some(Boolean)) return { error: '', clips };
+      const test = fieldTest(f);
+      matches.forEach((g, gi) => { const side = sideOf(g, team); if (side && !(opt.skip && opt.skip.has(gi))) g.touches.forEach((x, i) => { if (test(x, side)) clips.push(clipOf(g, gi, i, side, opt)); }); });
+      return { clips };
+    }
     const known = new Set(matches.flatMap(g => [...Object.keys(g.combos), ...Object.keys(g.calls || {})]));
     const f = typeof q === 'string' ? parseQuery(q, known) : q;
     if (!f || f.error) return { error: f ? f.error : '', clips: [] };
@@ -212,6 +233,6 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, packFields, readFields, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;
