@@ -21,8 +21,8 @@ main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid
 section,.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .hint{color:var(--mute);font-size:15px;margin:6px 0 0}.err{color:var(--err);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
-table{border-collapse:collapse}#games table{width:100%}#games td:first-child{white-space:nowrap}#games td:nth-child(2){width:100%;max-width:0}#games td:last-child{padding-right:0}#games select{width:100%}td,th{padding:4px 14px 4px 0;text-align:left;font-weight:500}th{color:var(--mute);font-size:14px}
-.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 14px}
+table{border-collapse:collapse}#games table{width:100%}#games td:nth-child(2){white-space:nowrap}#games td:nth-child(3){width:100%;max-width:0}#games td:last-child{padding-right:0}#games select{width:100%}td,th{padding:4px 14px 4px 0;text-align:left;font-weight:500}th{color:var(--mute);font-size:14px}
+.mask{display:grid;grid-template-columns:150px 1fr;border-top:1px solid var(--line);padding:4px 0;align-items:center}.mask>b{font-weight:600}.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:0 14px}@media(max-width:700px){.mask{grid-template-columns:1fr}}.jobs .j button{font-style:italic}
 .jobs label{display:flex;gap:8px;align-items:center;min-height:36px}.jobs input{width:20px;height:20px;accent-color:var(--acc)}
 .jobs span{flex:1}.jobs small{color:var(--mute)}.jobs .ok small{color:var(--acc);font-weight:600}.jobs .ko small{color:var(--err)}
 summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
@@ -47,11 +47,10 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
   <section id="start"><h2>Come funziona</h2>
     <p style="margin:0">Scegli la cartella che contiene i .dvw e i video interi. I video restano sul computer. I montaggi vanno in una cartella nuova, «Montaggi prova»: quelli che hai già non vengono toccati.</p>
     <p id="msg" class="hint"></p></section>
-  <details id="games" class="sec" hidden open><summary>Partite</summary><table><thead><tr><th>Scout</th><th>Video</th><th>Sposta (s)</th></tr></thead><tbody id="gRows"></tbody></table>
+  <details id="games" class="sec" hidden open><summary>Partite</summary><div class="row"><label>La tua squadra <select id="mine"></select></label></div><p class="hint">Serve a riconoscere la partita già giocata contro di loro: resta fuori dai montaggi finché non la spunti.</p><table><thead><tr><th>Usa</th><th>Scout</th><th>Video</th><th>Sposta (s)</th></tr></thead><tbody id="gRows"></tbody></table>
     <p class="hint">«Sposta» corregge tutta una partita: −2 fa partire ogni clip due secondi prima.</p></details>
   <details id="opts" class="sec" hidden><summary>Secondi e regole</summary>
     <table style="margin-top:8px"><thead><tr><th></th><th>Secondi prima</th><th>Secondi dopo</th></tr></thead><tbody id="tRows"></tbody></table>
-    <div class="row"><label>Unisci le alte alle spinte (V5 in X5) sotto <input type="number" id="join" min="0" max="99" value="0"> palle</label><span class="hint" style="margin:0">0 = mai</span></div>
     <div class="row" id="evs"><span>Muro: come si muove quando l’altra squadra ha</span></div></details>
   <section id="find" hidden><h2>Ricerca libera</h2>
     <div class="row"><label>Squadra <select id="team"></select></label></div>
@@ -59,7 +58,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
       <select id="fNum" aria-label="Giocatore"></select><select id="fSk" aria-label="Fondamentale"></select><select id="fCo" aria-label="Combinazione o chiamata"></select>
       <button id="go">Vedi le clip</button><button id="add">Aggiungi ai montaggi</button></div>
     <p class="hint" id="qMsg" role="status"></p>
-    <p class="hint"><b>*</b> è la squadra scelta, <b>a</b> i suoi avversari, anche se nello scout giocava fuori casa. Esempi: <b>*05A X5 V5</b>, <b>*10 K1 K7</b>, <b>*05A#</b>, <b>aR#</b>.</p></section>
+    <p class="hint"><b>*</b> è la squadra scelta, <b>a</b> i suoi avversari, anche se nello scout giocava fuori casa. Esempi: <b>*05A X5 V5</b>, <b>*08A 6</b> (X6 e V6), <b>*10 K1 K7</b>, <b>*05A#</b>, <b>aR#</b>.</p></section>
   <section id="rev" hidden><h2 id="revT"></h2>
     <div class="rev"><div><video id="vid" playsinline></video><p class="hint err" id="vErr" hidden></p>
       <div class="row"><button id="pv" aria-label="Clip precedente">◀</button><button id="pp">Riproduci</button><button id="nx" aria-label="Clip successiva">▶</button><button id="rm">Togli</button><label><input type="checkbox" id="chain" checked> una dopo l’altra</label></div>
@@ -67,7 +66,7 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
       <div class="row" id="edit"><span>Correggi:</span><label>numero <input type="text" id="eNum" inputmode="numeric" maxlength="2"></label><label>codice <input type="text" id="eCo" maxlength="2" autocomplete="off"></label><button id="eOk">Correggi nel .dvw</button><button id="eUndo">Torna all’originale</button></div>
       <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, X = togli o rimetti. Togliere una clip vale solo per quel montaggio. Una correzione viene scritta nel .dvw: la prima volta l’originale viene copiato in «Scout originali».</p><p class="hint" id="eMsg" role="status"></p></div>
       <div id="clips" tabindex="0" aria-label="Clip"></div></div></section>
-  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Tocca un nome per vedere e correggere le clip.</p><div class="jobs" id="jobs"></div>
+  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Tocca un nome per vedere e correggere le clip.</p><div class="row" style="margin:0 0 8px"><button id="mAll">Tutti</button><button id="mNone">Nessuno</button><span class="hint" style="margin:0">«5 unite» mette insieme X5, V5 e le altre palle in quella zona, e sostituisce i montaggi divisi.</span></div><div id="jobs"></div>
     <div class="row"><button id="one">Prova con uno solo</button><button id="all" class="pri">Crea i montaggi scelti</button><button id="stop" hidden>Ferma</button></div>
     <div id="prog" hidden><p class="hint" id="pTxt" role="status"></p><progress id="pBar" max="1" value="0"></progress></div></section>
   <section id="res" hidden><h2>Risultato</h2><pre id="rTxt"></pre><div class="row"><button id="copy">Copia il risultato</button></div></section>
@@ -735,13 +734,21 @@ const MONT = (() => {
     return [...m.values()].filter(c => c.from !== c.to);
   }
 
+  // Gli scoutman scrivono la stessa squadra in modi diversi: stessa squadra = stesso nome, o una parola distintiva in comune
+  const GENERIC = new Set('volley pallavolo pallavolistica polisportiva societa associazione sportiva dilettantistica team club sport sporting volleyball academy group serie'.split(' '));
+  const words = n => norm(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w) && !GENERIC.has(w));
+  const sameTeam = (a, b) => norm(a) === norm(b) || words(a).some(w => words(b).includes(w));
   // Squadre presenti, prima quelle che compaiono in più partite (di solito l'avversario da studiare)
   function teams(matches) {
-    const m = new Map();
-    for (const g of matches) for (const t of g.teams) m.set(t.name, (m.get(t.name) || 0) + 1);
-    return [...m].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
+    const out = [];
+    for (const g of matches) for (const t of g.teams) { const h = out.find(o => o.name === t.name) || out.find(o => sameTeam(o.name, t.name) && !g.teams.some(u => u !== t && u.name === o.name)); h ? h.n++ : out.push({ name: t.name, n: 1 }); }
+    return out.sort((a, b) => b.n - a.n);
   }
-  function sideOf(g, name) { const i = g.teams.findIndex(t => t.name === name); return i < 0 ? null : i ? 'a' : '*'; }
+  function sideOf(g, name) {
+    let i = g.teams.findIndex(t => t.name === name);
+    if (i < 0) { const c = g.teams.map((t, k) => (sameTeam(t.name, name) ? k : -1)).filter(k => k >= 0); i = c.length === 1 ? c[0] : -1; } // due candidate = non si sa
+    return i < 0 ? null : i ? 'a' : '*';
+  }
 
   // Primo attacco della squadra che ha il pallone dopo il tocco i (prima di un tocco avversario o di una nuova battuta)
   function nextAttack(touches, i) {
@@ -771,20 +778,22 @@ const MONT = (() => {
   }
 
   /* Ricerca libera: "*05A X5 V5", "*10 K1 K7", "aR#", "*S=", "*05A#+". Parti facoltative, nell'ordine:
-     squadra, numero, fondamentale, tipo, valutazioni, poi una o più combinazioni o chiamate. */
+     squadra, numero, fondamentale, tipo, valutazioni, poi una o più combinazioni o chiamate. Una cifra da sola prende tutte le
+     combinazioni che finiscono così, come il solo 6 in DataVolley: "*08A 6" = X6 e V6. */
   function parseQuery(q, known) {
     const tok = (q || '').trim().split(/[\s,;]+/).filter(Boolean);
     if (!tok.length) return null;
-    let head = tok[0]; const combos = [];
+    let head = tok[0]; const combos = [], digits = [];
     for (const w of tok.slice(1)) {
       const u = w.toUpperCase();
-      if (/^[A-Z][A-Z0-9]$/.test(u) && (/^\w*\d$/.test(u) || !known || known.has(u) || /[SREABDF]/.test(head.slice(1)))) combos.push(u); else head += w;
+      if (/^\d$/.test(u) && /[\dA-Z]/i.test(head.replace(/^a/, ''))) digits.push(u);
+      else if (/^[A-Z][A-Z0-9]$/.test(u) && (/^\w*\d$/.test(u) || !known || known.has(u) || /[SREABDF]/.test(head.slice(1)))) combos.push(u); else head += w;
     }
     const m = head.match(/^([*a])?(\d{1,2})?(.*)$/);
-    const rest = m[3].toUpperCase().match(/^([SREABDF](?![A-Z0-9]?$)|[SREABDF](?=[HMQTUNO]?[#+!\-/=]*$))?([HMQTUNO](?=[#+!\-/=]|$|[A-Z][A-Z0-9]$))?([#+!\-/=]*)([A-Z][A-Z0-9])?$/);
+    const rest = m[3].toUpperCase().match(/^([SREABDF](?![A-Z0-9]?$)|[SREABDF](?=[HMQTUNO]?[#+!\-/=]*\d?$))?([HMQTUNO](?=[#+!\-/=]|$|[A-Z][A-Z0-9]$|\d$))?([#+!\-/=]*)([A-Z][A-Z0-9]|\d)?$/);
     if (!rest) return { error: `Non capisco «${m[3]}»` };
-    if (rest[4]) combos.push(rest[4]);
-    return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos };
+    if (rest[4]) (rest[4].length === 1 ? digits : combos).push(rest[4]);
+    return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos, digits };
   }
   function search(matches, team, q, opt) {
     const known = new Set(matches.flatMap(g => [...Object.keys(g.combos), ...Object.keys(g.calls || {})]));
@@ -792,11 +801,11 @@ const MONT = (() => {
     if (!f || f.error) return { error: f ? f.error : '', clips: [] };
     const clips = [];
     matches.forEach((g, gi) => {
-      const side = sideOf(g, team); if (!side) return;
+      const side = sideOf(g, team); if (!side || (opt.skip && opt.skip.has(gi))) return;
       g.touches.forEach((x, i) => {
         if ((x.team !== side) !== f.opp) return;
         if (f.num && x.num !== f.num || f.skill && x.skill !== f.skill || f.type && x.type !== f.type) return;
-        if (f.evs && !f.evs.includes(x.ev) || f.combos.length && !f.combos.includes(x.combo)) return;
+        if (f.evs && !f.evs.includes(x.ev) || (f.combos.length || f.digits.length) && !(f.combos.includes(x.combo) || (x.combo && f.digits.includes(x.combo[1])))) return;
         clips.push(clipOf(g, gi, i, side, opt));
       });
     });
@@ -807,7 +816,9 @@ const MONT = (() => {
      (quando gli avversari ricevono con una valutazione di opt.recEv), più le ricerche salvate opt.saved = [{ name, q }].
      opt.shift = { nomeFileDvw: secondi }, opt.trims = { id: [secondi in più prima, dopo] },
      opt.removed = { "nome montaggio": { id: true } }: clip tolte, restano in elenco con off = true.
-     opt.joinHigh = sotto questo numero di palle alte V5 finisce nel montaggio di X5 (0 = mai). */
+     opt.skip = indici delle partite da non usare.
+     Per ogni zona con più combinazioni c'è anche il montaggio unito ("A08 - 6" = X6 e V6, joined = nomi delle parti): il file
+     si chiama "A08 - X6", il nome che il foglio gara sa collegare. */
   const NOCODE = 'Attacchi senza combinazione';
   function studio(matches, team, opt) {
     const by = new Map();
@@ -815,12 +826,11 @@ const MONT = (() => {
     for (const c of search(matches, team, '*A', opt).clips) c.combo ? put(`A${pad(c.num)} - ${c.combo}`, 'Attaccanti', 0, c) : put(NOCODE, '', 4, c);
     for (const c of search(matches, team, '*S', opt).clips) put(`B${pad(c.num)}`, 'Battute', 1, c);
     if (opt.recEv.length) for (const c of search(matches, team, 'aR' + opt.recEv.join(''), opt).clips) if (c.linked) put('Muro', '', 2, c);
-    if (opt.joinHigh > 0) for (const [k, j] of [...by]) {
-      const m = k.match(/^(A\d\d - )V(.)$/); if (!m || j.clips.length >= opt.joinHigh) continue;
-      const fast = by.get(m[1] + 'X' + m[2]); if (!fast) continue;
-      fast.clips.push(...j.clips); by.delete(k);
-    }
-    for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, q: s.q, clips: r.clips }); }
+    for (const j of [...by.values()]) j.num = j.order < 2 ? j.clips[0].num : '';
+    const zones = new Map();
+    for (const j of [...by.values()]) { const m = j.order === 0 && j.name.match(/^(A\d\d - )[A-Z](\d)$/); if (m) { const k = m[1] + m[2]; zones.has(k) ? zones.get(k).push(j) : zones.set(k, [j]); } }
+    for (const [k, parts] of zones) if (parts.length > 1) by.set(k, { name: k, file: k.replace(/(\d)$/, 'X$1'), folder: 'Attaccanti', order: 0, num: parts[0].num, joined: parts.map(x => x.name), clips: parts.flatMap(x => x.clips.map(c => ({ ...c }))) });
+    for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, num: '', q: s.q, clips: r.clips }); }
     const jobs = [...by.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     for (const j of jobs) {
       j.clips.sort((a, b) => a.game - b.game || a.t - b.t);
@@ -829,7 +839,7 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sideOf, parseQuery, search, studio, norm, NOCODE };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, studio, norm, NOCODE };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;
 
@@ -901,10 +911,10 @@ const CUT = (() => {
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SK = [['A', 'Attacco e alzata', 3, 2], ['S', 'Battuta', 1, 5], ['muro', 'Muro', 3, 2]];
   const EV = [['#', true], ['+', false], ['!', false]];
-  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set([MONT.NOCODE]), status: {}, busy: false, stop: false, src: new Map(), orig: {}, writing: false, trims: {}, removed: {}, saved: [], view: null, cur: 0, urls: new Map() };
+  const st = { dir: null, videos: [], games: [], jobs: [], pick: {}, status: {}, busy: false, stop: false, src: new Map(), orig: {}, writing: false, trims: {}, removed: {}, saved: [], view: null, cur: 0, urls: new Map() };
   const SKN = { S: 'Battuta', R: 'Ricezione', E: 'Alzata', A: 'Attacco', B: 'Muro', D: 'Difesa', F: 'Free ball' };
   const KEY = () => 'montaggi:' + st.dir.name;
-  const keep = () => { try { localStorage.setItem(KEY(), JSON.stringify({ orig: st.orig, trims: st.trims, removed: st.removed, saved: st.saved })); } catch { msg('Chrome non salva le correzioni: valgono finché la pagina resta aperta.', true); } };
+  const keep = () => { try { localStorage.setItem(KEY(), JSON.stringify({ orig: st.orig, pick: st.pick, trims: st.trims, removed: st.removed, saved: st.saved })); } catch { msg('Chrome non salva le correzioni: valgono finché la pagina resta aperta.', true); } };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY())) || {}; } catch { return {}; } };
   const msg = (t, bad) => { $('#msg').textContent = t; $('#msg').className = bad ? 'hint err' : 'hint'; };
 
@@ -931,29 +941,47 @@ const CUT = (() => {
       const files = await walk(dir, 2, '', []);
       const games = [];
       for (const f of files.filter(f => /\.dvw$/i.test(f.name))) games.push(Object.assign(MONT.match(decode(await (await f.h.getFile()).arrayBuffer()), f.name), { file: f }));
-      Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), off: new Set([MONT.NOCODE]), status: {}, src: new Map(), view: null });
+      Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), pick: {}, status: {}, src: new Map(), view: null });
       for (const u of st.urls.values()) URL.revokeObjectURL(u); st.urls.clear(); $('#vid').removeAttribute('src'); $('#rev').hidden = true;
-      const k = load(); st.orig = k.orig || {}; st.trims = k.trims || {}; st.removed = k.removed || {}; st.saved = k.saved || [];
+      const k = load(); st.orig = k.orig || {}; st.pick = k.pick || {}; st.trims = k.trims || {}; st.removed = k.removed || {}; st.saved = k.saved || [];
       $('#where').textContent = dir.name;
       if (!games.length) { for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = true; msg('In questa cartella non ci sono file .dvw.', true); return; }
       for (const g of games) g.pick = st.videos.findIndex(v => MONT.norm(v.name) === MONT.norm(g.video));
       const miss = games.filter(g => g.pick < 0).length;
       msg(`${games.length} scout e ${st.videos.length} video trovati.` + (miss ? ` Per ${miss} scout non trovo il video con il nome salvato in DataVolley: sceglilo qui sotto.` : ''), miss > 0);
-      $('#gRows').innerHTML = games.map((g, i) => `<tr><td>${esc(g.fileName)}</td><td><select data-pick="${i}" aria-label="Video di ${esc(g.fileName)}"><option value="-1">nessuno</option>${st.videos.map((v, j) => `<option value="${j}"${j === g.pick ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></td><td><input type="number" step="0.5" value="0" data-shift="${i}" aria-label="Sposta ${esc(g.fileName)}"></td></tr>`).join('');
-      $('#team').innerHTML = MONT.teams(games).map(t => `<option value="${esc(t.name)}">${esc(t.name)}${games.length > 1 ? ` (${t.n} ${t.n === 1 ? 'partita' : 'partite'})` : ''}</option>`).join('');
+      let mine = ''; try { mine = localStorage.getItem('montaggi-squadra') || ''; } catch {}
+      const all = [...new Set(games.flatMap(g => g.teams.map(t => t.name)))].sort();
+      const my = mine && (all.find(n => n === mine) || all.find(n => MONT.sameTeam(n, mine)));
+      $('#mine').innerHTML = `<option value="">${mine && !my ? esc(mine) + ' (non è in questi scout)' : 'scegli'}</option>` + all.map(n => `<option${n === my ? ' selected' : ''}>${esc(n)}</option>`).join('');
+      played(my);
+      const ask = !mine && games.length > 2;
+      if (ask) msg(`${games.length} scout trovati. Scegli la tua squadra qui sotto: così la partita già giocata non si mescola con quelle da studiare.`);
+      $('#gRows').innerHTML = games.map((g, i) => `<tr><td><input type="checkbox" data-use="${i}" aria-label="Usa ${esc(g.fileName)}" style="width:20px;height:20px"${g.use ? ' checked' : ''}></td><td>${esc(g.fileName)}<br><small class="hint">${esc(g.teams.map(t => t.name).join(' - '))}</small></td><td><select data-pick="${i}" aria-label="Video di ${esc(g.fileName)}"><option value="-1">nessuno</option>${st.videos.map((v, j) => `<option value="${j}"${j === g.pick ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></td><td><input type="number" step="0.5" value="0" data-shift="${i}" aria-label="Sposta ${esc(g.fileName)}"></td></tr>`).join('');
+      $('#team').innerHTML = MONT.teams(games.filter(g => g.use)).map(t => `<option value="${esc(t.name)}">${esc(t.name)}${games.length > 1 ? ` (${t.n} ${t.n === 1 ? 'partita' : 'partite'})` : ''}</option>`).join('');
       for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = false;
       const lost = Object.keys(k.edits || {}).length; if (lost) msg(`${lost} correzioni fatte con la versione precedente non sono nel .dvw: vanno rifatte.`, true);
-      $('#games').open = miss > 0; filters(); plan();
+      $('#games').open = miss > 0 || ask; filters(); plan();
     } catch (e) { msg('Lettura non riuscita: ' + e.message, true); }
   };
 
+  // la partita giocata: c'è la mia squadra, e ce ne sono altre senza
+  function played(my) { const has = g => !!my && MONT.sideOf(g, my) !== null; const other = st.games.some(g => !has(g)); for (const g of st.games) g.use = !(has(g) && other); }
   const team = () => $('#team').value;
   function options() {
     const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
     const timing = {}; for (const [k, , b, a] of SK) timing[k] = [Math.max(0, num('#b' + k, b)), Math.max(0.5, num('#a' + k, a))];
     const shift = {}; document.querySelectorAll('[data-shift]').forEach(e => { shift[st.games[+e.dataset.shift].fileName] = parseFloat(e.value) || 0; });
-    return { timing, shift, recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), joinHigh: num('#join', 0), orig: st.orig, trims: st.trims, removed: st.removed, saved: st.saved };
+    return { timing, shift, skip: new Set(st.games.map((g, i) => (g.use ? -1 : i)).filter(i => i >= 0)), recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), orig: st.orig, trims: st.trims, removed: st.removed, saved: st.saved };
   }
+  // scelta dei montaggi: di norma tutti divisi; «unite» esclude le sue parti e viceversa
+  const picked = j => st.pick[j.name] ?? !(j.joined || j.name === MONT.NOCODE);
+  function choose(name, on) {
+    st.pick[name] = on; if (!on) return;
+    const j = st.jobs.find(x => x.name === name);
+    if (j && j.joined) for (const p of j.joined) st.pick[p] = false;
+    for (const x of st.jobs) if (x.joined && x.joined.includes(name)) st.pick[x.name] = false;
+  }
+  const surname = n => { for (const g of st.games) { const sd = g.use && MONT.sideOf(g, team()), p = sd && g.players[sd].find(x => x.num === n); if (p) return p.surname; } return ''; };
   const live = clips => clips.filter(c => !c.off);
   function plan() {
     const o = options(); 
@@ -969,17 +997,30 @@ const CUT = (() => {
     draw(); drawRev();
   }
   function draw() {
-    const on = st.jobs.filter(j => !st.off.has(j.name) && live(j.clips).length);
+    const on = st.jobs.filter(j => picked(j) && live(j.clips).length);
     const all = on.flatMap(j => live(j.clips)), sec = all.reduce((x, c) => x + c.end - c.start, 0);
     $('#lTitle').textContent = `Montaggi: ${on.length} scelti, ${all.length} clip, ${Math.round(sec / 60)} minuti di video`;
-    $('#jobs').innerHTML = st.jobs.map(j => { const s = st.status[j.name], n = live(j.clips).length, cut = j.clips.length - n;
-      return `<div class="${s ? s.c : ''}"><input type="checkbox" data-job="${esc(j.name)}" aria-label="Crea ${esc(j.name)}"${st.off.has(j.name) ? '' : ' checked'}${st.busy ? ' disabled' : ''}><button data-view="${esc(j.name)}" aria-pressed="${!!(st.view && st.view.job && st.view.name === j.name)}">${esc(j.name)}</button><small>${esc(s ? s.t : n + ' clip' + (cut ? `, ${cut} tolte` : ''))}</small>${j.q ? `<button class="x" data-del="${esc(j.name)}" aria-label="Elimina la ricerca ${esc(j.name)}">✕</button>` : ''}</div>`; }).join('');
+    const cell = j => { const s = st.status[j.name], n = live(j.clips).length, cut = j.clips.length - n;
+      const name = j.joined ? j.name.slice(6) + ' unite' : j.order === 0 ? j.name.slice(6) : j.name;
+      return `<div class="${s ? s.c : ''}${j.joined ? ' j' : ''}"><input type="checkbox" data-job="${esc(j.name)}" aria-label="Crea ${esc(j.name)}"${picked(j) ? ' checked' : ''}${st.busy ? ' disabled' : ''}><button data-view="${esc(j.name)}" aria-pressed="${!!(st.view && st.view.job && st.view.name === j.name)}"${j.joined ? ` title="${esc(j.joined.map(x => x.slice(6)).join(' + '))}"` : ''}>${esc(name)}</button><small>${esc(s ? s.t : n + ' clip' + (cut ? `, ${cut} tolte` : ''))}</small>${j.q ? `<button class="x" data-del="${esc(j.name)}" aria-label="Elimina la ricerca ${esc(j.name)}">✕</button>` : ''}</div>`; };
+    const rows = [];
+    for (const n of [...new Set(st.jobs.filter(j => j.order === 0).map(j => j.num))].sort((a, b) => a - b)) rows.push([`${n} ${surname(n)}`, st.jobs.filter(j => j.order === 0 && j.num === n)]);
+    rows.push(['Battute', st.jobs.filter(j => j.order === 1)], ['Muro', st.jobs.filter(j => j.order === 2)], ['Ricerche', st.jobs.filter(j => j.order === 3)], ['Da sistemare', st.jobs.filter(j => j.order === 4)]);
+    $('#jobs').innerHTML = rows.filter(r => r[1].length).map(([l, js]) => `<div class="mask"><b>${esc(l)}</b><div class="jobs">${js.map(cell).join('')}</div></div>`).join('');
     $('#one').disabled = $('#all').disabled = st.busy || !on.length; $('#stop').hidden = !st.busy; $('#open').disabled = st.busy;
-    document.querySelectorAll('#games input,#games select,#opts input,#find input,#find select,#find button,#edit input,#edit select,#edit button,[data-trim],#rm').forEach(e => { e.disabled = st.busy; });
+    document.querySelectorAll('#games input,#mine,#mAll,#mNone,#games select,#opts input,#find input,#find select,#find button,#edit input,#edit select,#edit button,[data-trim],#rm').forEach(e => { e.disabled = st.busy; });
   }
   document.addEventListener('change', e => {
     const d = e.target.dataset;
-    if (d.job !== undefined) { e.target.checked ? st.off.delete(d.job) : st.off.add(d.job); draw(); return; }
+    if (d.job !== undefined) { choose(d.job, e.target.checked); keep(); draw(); return; }
+    if (d.use !== undefined) st.games[+d.use].use = e.target.checked;
+    if (e.target.id === 'mine') {
+      try { localStorage.setItem('montaggi-squadra', e.target.value); } catch {}
+      played(e.target.value); document.querySelectorAll('[data-use]').forEach(x => { x.checked = st.games[+x.dataset.use].use; });
+      const t = team(), l = MONT.teams(st.games.filter(g => g.use)); $('#team').innerHTML = l.map(x => `<option value="${esc(x.name)}">${esc(x.name)} (${x.n} ${x.n === 1 ? 'partita' : 'partite'})</option>`).join('');
+      if (t !== e.target.value && l.some(x => x.name === t)) $('#team').value = t;
+      st.view = null; filters();
+    }
     if (d.pick !== undefined) st.games[+d.pick].pick = +e.target.value;
     if (e.target.id === 'team') { st.view = null; $('#vid').pause(); filters(); }
     if (e.target.id === 'team' || e.target.closest('#games,#opts')) { st.status = {}; plan(); }
@@ -1086,7 +1127,7 @@ const CUT = (() => {
       const left = change.undo ? [] : MONT.mergeChanges(st.orig[c.id], r.changes);
       delete st.orig[c.id]; st.orig = remap(st.orig); if (left.length) st.orig[to(c.id)] = left;
       st.trims = remap(st.trims); for (const k in st.removed) st.removed[k] = remap(st.removed[k]);
-      st.games[gi] = Object.assign(ng, { file: f, pick: g.pick });
+      st.games[gi] = Object.assign(ng, { file: f, pick: g.pick, use: g.use });
       if (st.view) for (const x of st.view.clips) if (x.game === gi) x.id = to(x.id);
       st.status = {}; keep(); filters(); plan();
       $('#eMsg').textContent = `Scritto in ${g.fileName}: ` + r.changes.sort((x, y) => x.d - y.d).map(x => `${x.from} → ${x.to}`).join(', ') + '.';
@@ -1106,7 +1147,7 @@ const CUT = (() => {
   async function save(job, buffer) {
     let d = await st.dir.getDirectoryHandle('Montaggi prova', { create: true });
     if (job.folder) d = await d.getDirectoryHandle(job.folder, { create: true });
-    const w = await (await d.getFileHandle(job.name + '.MP4', { create: true })).createWritable();
+    const w = await (await d.getFileHandle((job.file || job.name) + '.MP4', { create: true })).createWritable();
     await w.write(buffer); await w.close();
   }
   async function run(jobs) {
@@ -1138,9 +1179,11 @@ const CUT = (() => {
       ok ? `Sono in «${st.dir.name}/Montaggi prova».` : '', ...info, ...errs.map(e => 'Errore: ' + e)].filter(Boolean).join('\n');
     $('#res').hidden = false; $('#prog').hidden = true; st.busy = false; draw(); drawRev(); $('#res').scrollIntoView({ block: 'nearest' });
   }
-  const chosen = () => st.jobs.filter(j => !st.off.has(j.name) && live(j.clips).length);
+  const chosen = () => st.jobs.filter(j => picked(j) && live(j.clips).length);
   $('#all').onclick = () => run(chosen());
   $('#one').onclick = () => run([chosen().reduce((a, b) => live(b.clips).length > live(a.clips).length && b.folder === 'Attaccanti' ? b : a)]);
+  $('#mAll').onclick = () => { for (const j of st.jobs) st.pick[j.name] = !(j.joined || j.name === MONT.NOCODE); keep(); draw(); };
+  $('#mNone').onclick = () => { for (const j of st.jobs) st.pick[j.name] = false; keep(); draw(); };
   $('#stop').onclick = () => { st.stop = true; $('#stop').hidden = true; $('#pTxt').textContent = 'Mi fermo appena finiti i montaggi in corso…'; };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#rTxt').textContent); $('#copy').textContent = 'Copiato'; setTimeout(() => { $('#copy').textContent = 'Copia il risultato'; }, 2000); } catch { getSelection().selectAllChildren($('#rTxt')); } };
 })();

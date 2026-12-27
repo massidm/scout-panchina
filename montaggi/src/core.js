@@ -84,13 +84,21 @@ const MONT = (() => {
     return [...m.values()].filter(c => c.from !== c.to);
   }
 
+  // Gli scoutman scrivono la stessa squadra in modi diversi: stessa squadra = stesso nome, o una parola distintiva in comune
+  const GENERIC = new Set('volley pallavolo pallavolistica polisportiva societa associazione sportiva dilettantistica team club sport sporting volleyball academy group serie'.split(' '));
+  const words = n => norm(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w) && !GENERIC.has(w));
+  const sameTeam = (a, b) => norm(a) === norm(b) || words(a).some(w => words(b).includes(w));
   // Squadre presenti, prima quelle che compaiono in più partite (di solito l'avversario da studiare)
   function teams(matches) {
-    const m = new Map();
-    for (const g of matches) for (const t of g.teams) m.set(t.name, (m.get(t.name) || 0) + 1);
-    return [...m].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
+    const out = [];
+    for (const g of matches) for (const t of g.teams) { const h = out.find(o => o.name === t.name) || out.find(o => sameTeam(o.name, t.name) && !g.teams.some(u => u !== t && u.name === o.name)); h ? h.n++ : out.push({ name: t.name, n: 1 }); }
+    return out.sort((a, b) => b.n - a.n);
   }
-  function sideOf(g, name) { const i = g.teams.findIndex(t => t.name === name); return i < 0 ? null : i ? 'a' : '*'; }
+  function sideOf(g, name) {
+    let i = g.teams.findIndex(t => t.name === name);
+    if (i < 0) { const c = g.teams.map((t, k) => (sameTeam(t.name, name) ? k : -1)).filter(k => k >= 0); i = c.length === 1 ? c[0] : -1; } // due candidate = non si sa
+    return i < 0 ? null : i ? 'a' : '*';
+  }
 
   // Primo attacco della squadra che ha il pallone dopo il tocco i (prima di un tocco avversario o di una nuova battuta)
   function nextAttack(touches, i) {
@@ -120,20 +128,22 @@ const MONT = (() => {
   }
 
   /* Ricerca libera: "*05A X5 V5", "*10 K1 K7", "aR#", "*S=", "*05A#+". Parti facoltative, nell'ordine:
-     squadra, numero, fondamentale, tipo, valutazioni, poi una o più combinazioni o chiamate. */
+     squadra, numero, fondamentale, tipo, valutazioni, poi una o più combinazioni o chiamate. Una cifra da sola prende tutte le
+     combinazioni che finiscono così, come il solo 6 in DataVolley: "*08A 6" = X6 e V6. */
   function parseQuery(q, known) {
     const tok = (q || '').trim().split(/[\s,;]+/).filter(Boolean);
     if (!tok.length) return null;
-    let head = tok[0]; const combos = [];
+    let head = tok[0]; const combos = [], digits = [];
     for (const w of tok.slice(1)) {
       const u = w.toUpperCase();
-      if (/^[A-Z][A-Z0-9]$/.test(u) && (/^\w*\d$/.test(u) || !known || known.has(u) || /[SREABDF]/.test(head.slice(1)))) combos.push(u); else head += w;
+      if (/^\d$/.test(u) && /[\dA-Z]/i.test(head.replace(/^a/, ''))) digits.push(u);
+      else if (/^[A-Z][A-Z0-9]$/.test(u) && (/^\w*\d$/.test(u) || !known || known.has(u) || /[SREABDF]/.test(head.slice(1)))) combos.push(u); else head += w;
     }
     const m = head.match(/^([*a])?(\d{1,2})?(.*)$/);
-    const rest = m[3].toUpperCase().match(/^([SREABDF](?![A-Z0-9]?$)|[SREABDF](?=[HMQTUNO]?[#+!\-/=]*$))?([HMQTUNO](?=[#+!\-/=]|$|[A-Z][A-Z0-9]$))?([#+!\-/=]*)([A-Z][A-Z0-9])?$/);
+    const rest = m[3].toUpperCase().match(/^([SREABDF](?![A-Z0-9]?$)|[SREABDF](?=[HMQTUNO]?[#+!\-/=]*\d?$))?([HMQTUNO](?=[#+!\-/=]|$|[A-Z][A-Z0-9]$|\d$))?([#+!\-/=]*)([A-Z][A-Z0-9]|\d)?$/);
     if (!rest) return { error: `Non capisco «${m[3]}»` };
-    if (rest[4]) combos.push(rest[4]);
-    return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos };
+    if (rest[4]) (rest[4].length === 1 ? digits : combos).push(rest[4]);
+    return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos, digits };
   }
   function search(matches, team, q, opt) {
     const known = new Set(matches.flatMap(g => [...Object.keys(g.combos), ...Object.keys(g.calls || {})]));
@@ -141,11 +151,11 @@ const MONT = (() => {
     if (!f || f.error) return { error: f ? f.error : '', clips: [] };
     const clips = [];
     matches.forEach((g, gi) => {
-      const side = sideOf(g, team); if (!side) return;
+      const side = sideOf(g, team); if (!side || (opt.skip && opt.skip.has(gi))) return;
       g.touches.forEach((x, i) => {
         if ((x.team !== side) !== f.opp) return;
         if (f.num && x.num !== f.num || f.skill && x.skill !== f.skill || f.type && x.type !== f.type) return;
-        if (f.evs && !f.evs.includes(x.ev) || f.combos.length && !f.combos.includes(x.combo)) return;
+        if (f.evs && !f.evs.includes(x.ev) || (f.combos.length || f.digits.length) && !(f.combos.includes(x.combo) || (x.combo && f.digits.includes(x.combo[1])))) return;
         clips.push(clipOf(g, gi, i, side, opt));
       });
     });
@@ -156,7 +166,9 @@ const MONT = (() => {
      (quando gli avversari ricevono con una valutazione di opt.recEv), più le ricerche salvate opt.saved = [{ name, q }].
      opt.shift = { nomeFileDvw: secondi }, opt.trims = { id: [secondi in più prima, dopo] },
      opt.removed = { "nome montaggio": { id: true } }: clip tolte, restano in elenco con off = true.
-     opt.joinHigh = sotto questo numero di palle alte V5 finisce nel montaggio di X5 (0 = mai). */
+     opt.skip = indici delle partite da non usare.
+     Per ogni zona con più combinazioni c'è anche il montaggio unito ("A08 - 6" = X6 e V6, joined = nomi delle parti): il file
+     si chiama "A08 - X6", il nome che il foglio gara sa collegare. */
   const NOCODE = 'Attacchi senza combinazione';
   function studio(matches, team, opt) {
     const by = new Map();
@@ -164,12 +176,11 @@ const MONT = (() => {
     for (const c of search(matches, team, '*A', opt).clips) c.combo ? put(`A${pad(c.num)} - ${c.combo}`, 'Attaccanti', 0, c) : put(NOCODE, '', 4, c);
     for (const c of search(matches, team, '*S', opt).clips) put(`B${pad(c.num)}`, 'Battute', 1, c);
     if (opt.recEv.length) for (const c of search(matches, team, 'aR' + opt.recEv.join(''), opt).clips) if (c.linked) put('Muro', '', 2, c);
-    if (opt.joinHigh > 0) for (const [k, j] of [...by]) {
-      const m = k.match(/^(A\d\d - )V(.)$/); if (!m || j.clips.length >= opt.joinHigh) continue;
-      const fast = by.get(m[1] + 'X' + m[2]); if (!fast) continue;
-      fast.clips.push(...j.clips); by.delete(k);
-    }
-    for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, q: s.q, clips: r.clips }); }
+    for (const j of [...by.values()]) j.num = j.order < 2 ? j.clips[0].num : '';
+    const zones = new Map();
+    for (const j of [...by.values()]) { const m = j.order === 0 && j.name.match(/^(A\d\d - )[A-Z](\d)$/); if (m) { const k = m[1] + m[2]; zones.has(k) ? zones.get(k).push(j) : zones.set(k, [j]); } }
+    for (const [k, parts] of zones) if (parts.length > 1) by.set(k, { name: k, file: k.replace(/(\d)$/, 'X$1'), folder: 'Attaccanti', order: 0, num: parts[0].num, joined: parts.map(x => x.name), clips: parts.flatMap(x => x.clips.map(c => ({ ...c }))) });
+    for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, num: '', q: s.q, clips: r.clips }); }
     const jobs = [...by.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     for (const j of jobs) {
       j.clips.sort((a, b) => a.game - b.game || a.t - b.t);
@@ -178,6 +189,6 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sideOf, parseQuery, search, studio, norm, NOCODE };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, parseQuery, search, studio, norm, NOCODE };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;
