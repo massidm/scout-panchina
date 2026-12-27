@@ -17,14 +17,26 @@ input[type=number]{width:76px;padding:0 8px}
 :focus-visible{outline:3px solid #6fbf8a;outline-offset:2px}
 .bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 h1{font-size:20px;margin:0 10px 0 0}h2{font-size:17px;margin:0 0 8px}
-main{max-width:1000px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid;gap:14px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid;gap:14px}
+section,.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .hint{color:var(--mute);font-size:15px;margin:6px 0 0}.err{color:var(--err);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
 table{border-collapse:collapse}#games table{width:100%}#games td:first-child{white-space:nowrap}#games td:nth-child(2){width:100%;max-width:0}#games td:last-child{padding-right:0}#games select{width:100%}td,th{padding:4px 14px 4px 0;text-align:left;font-weight:500}th{color:var(--mute);font-size:14px}
 .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 14px}
 .jobs label{display:flex;gap:8px;align-items:center;min-height:36px}.jobs input{width:20px;height:20px;accent-color:var(--acc)}
 .jobs span{flex:1}.jobs small{color:var(--mute)}.jobs .ok small{color:var(--acc);font-weight:600}.jobs .ko small{color:var(--err)}
+summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
+input[type=text]{font:inherit;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#rev,#list{scroll-margin-top:80px}
+#q{width:260px;font-size:18px}
+.jobs div{display:flex;gap:8px;align-items:center;min-height:36px}.jobs button{flex:1;min-height:34px;padding:0 6px;border-color:transparent;background:none;text-align:left;font-weight:600}
+.jobs button:hover{border-color:var(--line)}.jobs button[aria-pressed=true]{background:var(--acc);color:#fff}.jobs button.x{flex:none;font-weight:400;color:var(--mute)}
+.rev{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;margin-top:10px}@media(max-width:900px){.rev{grid-template-columns:1fr}}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
+#clips{max-height:min(62vh,560px);overflow:auto;border:1px solid var(--line);border-radius:8px}
+.clip{display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);min-height:40px;cursor:pointer}.clip.cur{background:light-dark(#dcefe1,#24402e)}.clip.off span{text-decoration:line-through;color:var(--mute)}
+.clip input{width:20px;height:20px;accent-color:var(--acc)}.clip span{flex:1}.clip small{color:var(--mute)}
+#edit input{width:76px}#edit select{padding:0 8px}
 progress{width:100%;height:14px;accent-color:var(--acc)}
 pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
 </style>
@@ -32,17 +44,30 @@ pre{font:15px/1.5 inherit;font-family:inherit;white-space:pre-wrap;margin:0}
 <body>
 <div class="bar"><h1>Montaggi video</h1><button id="open" class="pri">Apri la cartella della partita</button><span id="where" class="hint" style="margin:0"></span></div>
 <main>
-  <section id="start"><h2>Prova di velocità</h2>
+  <section id="start"><h2>Come funziona</h2>
     <p style="margin:0">Scegli la cartella che contiene i .dvw e i video interi. I video restano sul computer. I montaggi vanno in una cartella nuova, «Montaggi prova»: quelli che hai già non vengono toccati.</p>
     <p id="msg" class="hint"></p></section>
-  <section id="games" hidden><h2>Partite</h2><table><thead><tr><th>Scout</th><th>Video</th><th>Sposta (s)</th></tr></thead><tbody id="gRows"></tbody></table>
-    <p class="hint">«Sposta» corregge tutta una partita: −2 fa partire ogni clip due secondi prima.</p></section>
-  <section id="opts" hidden><h2>Impostazioni</h2>
-    <label>Squadra <select id="team"></select></label>
+  <details id="games" class="sec" hidden open><summary>Partite</summary><table><thead><tr><th>Scout</th><th>Video</th><th>Sposta (s)</th></tr></thead><tbody id="gRows"></tbody></table>
+    <p class="hint">«Sposta» corregge tutta una partita: −2 fa partire ogni clip due secondi prima.</p></details>
+  <details id="opts" class="sec" hidden><summary>Secondi e regole</summary>
     <table style="margin-top:8px"><thead><tr><th></th><th>Secondi prima</th><th>Secondi dopo</th></tr></thead><tbody id="tRows"></tbody></table>
     <div class="row"><label>Unisci le alte alle spinte (V5 in X5) sotto <input type="number" id="join" min="0" max="99" value="0"> palle</label><span class="hint" style="margin:0">0 = mai</span></div>
-    <div class="row" id="evs"><span>Muro: come si muove quando l’altra squadra ha</span></div></section>
-  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><div class="jobs" id="jobs"></div><p class="hint" id="skip"></p>
+    <div class="row" id="evs"><span>Muro: come si muove quando l’altra squadra ha</span></div></details>
+  <section id="find" hidden><h2>Ricerca libera</h2>
+    <div class="row"><label>Squadra <select id="team"></select></label></div>
+    <div class="row"><input type="text" id="q" placeholder="*05A X5" aria-label="Codice da cercare" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <select id="fNum" aria-label="Giocatore"></select><select id="fSk" aria-label="Fondamentale"></select><select id="fCo" aria-label="Combinazione o chiamata"></select>
+      <button id="go">Vedi le clip</button><button id="add">Aggiungi ai montaggi</button></div>
+    <p class="hint" id="qMsg" role="status"></p>
+    <p class="hint"><b>*</b> è la squadra scelta, <b>a</b> i suoi avversari, anche se nello scout giocava fuori casa. Esempi: <b>*05A X5 V5</b>, <b>*10 K1 K7</b>, <b>*05A#</b>, <b>aR#</b>.</p></section>
+  <section id="rev" hidden><h2 id="revT"></h2>
+    <div class="rev"><div><video id="vid" playsinline></video><p class="hint err" id="vErr" hidden></p>
+      <div class="row"><button id="pv" aria-label="Clip precedente">◀</button><button id="pp">Riproduci</button><button id="nx" aria-label="Clip successiva">▶</button><button id="rm">Togli</button><label><input type="checkbox" id="chain" checked> una dopo l’altra</label></div>
+      <div class="row"><span>Questa clip:</span><button data-trim="b1">parte 1 s prima</button><button data-trim="b-1">1 s dopo</button><button data-trim="a1">finisce 1 s dopo</button><button data-trim="a-1">1 s prima</button></div>
+      <div class="row" id="edit"><span>Correggi:</span><label>numero <input type="text" id="eNum" inputmode="numeric" maxlength="2"></label><label>codice <input type="text" id="eCo" maxlength="2" autocomplete="off"></label><label>esito <select id="eEv"></select></label><button id="eOk">Correggi</button><button id="eUndo">Torna all’originale</button></div>
+      <p class="hint">Tasti: spazio = riproduci, ↑ ↓ = cambia clip, X = togli o rimetti. Le correzioni valgono per tutti i montaggi e restano su questo computer. Il file .dvw non cambia.</p></div>
+      <div id="clips" tabindex="0" aria-label="Clip"></div></div></section>
+  <section id="list" hidden><h2 id="lTitle">Montaggi</h2><p class="hint" style="margin:0 0 6px">Tocca un nome per vedere e correggere le clip.</p><div class="jobs" id="jobs"></div>
     <div class="row"><button id="one">Prova con uno solo</button><button id="all" class="pri">Crea i montaggi scelti</button><button id="stop" hidden>Ferma</button></div>
     <div id="prog" hidden><p class="hint" id="pTxt" role="status"></p><progress id="pBar" max="1" value="0"></progress></div></section>
   <section id="res" hidden><h2>Risultato</h2><pre id="rTxt"></pre><div class="row"><button id="copy">Copia il risultato</button></div></section>
@@ -624,7 +649,8 @@ const DVW = (() => {
 if (typeof module !== 'undefined') module.exports = DVW;
 
 
-/* Montaggi: dal .dvw all'elenco delle clip (puro, senza DOM né video). Usa DVW.parse / DVW.code del foglio gara. */
+/* Montaggi: dal .dvw all'elenco delle clip (puro, senza DOM né video). Usa DVW.parse / DVW.code del foglio gara.
+   Nelle ricerche «*» è sempre la squadra scelta e «a» sono i suoi avversari, qualunque sia il lato nel .dvw. */
 const MONT = (() => {
   // Nome del file video collegato in DataVolley ("Camera0=\\Mac\...\partita.MP4")
   function videoName(text) {
@@ -633,21 +659,28 @@ const MONT = (() => {
   }
   const norm = s => (s || '').normalize('NFC').toLowerCase();
   const pad = n => String(n).padStart(2, '0');
+  const EVS = '#+!-/=';
 
   // Un file .dvw -> partita con tutti i tocchi; t = secondo del video
   function match(text, fileName) {
     const p = DVW.parse(text);
-    const touches = [];
+    const touches = [], seen = {};
     let noTime = 0;
     for (const r of p.rows) {
       const c = DVW.code(r[0]);
       if (!c || c.num === null) continue;
       const v = (r[12] || '').trim();
       if (!/^\d+$/.test(v)) { noTime++; continue; }
-      touches.push({ team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev, combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, t: +v });
+      // id legato al codice originale e al secondo, non alla riga: resta valido se nel .dvw si aggiungono altre righe
+      const base = `${fileName}|${v}|${r[0]}`; seen[base] = (seen[base] || 0) + 1;
+      touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
+        combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, t: +v });
     }
-    return { fileName, teams: p.teams, players: p.players, combos: p.combos, date: p.date, video: videoName(text), touches, noTime };
+    return { fileName, teams: p.teams, players: p.players, combos: p.combos, calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
   }
+
+  // Correzioni fatte nella revisione: { id: { num, combo, ev } }. Gli originali non cambiano.
+  const applyEdits = (matches, edits) => matches.map(g => ({ ...g, touches: g.touches.map(t => (edits[t.id] ? { ...t, ...edits[t.id], edited: true } : t)) }));
 
   // Squadre presenti, prima quelle che compaiono in più partite (di solito l'avversario da studiare)
   function teams(matches) {
@@ -657,47 +690,93 @@ const MONT = (() => {
   }
   function sideOf(g, name) { const i = g.teams.findIndex(t => t.name === name); return i < 0 ? null : i ? 'a' : '*'; }
 
-  /* Preset "studio avversario": un montaggio per attaccante e combinazione, uno per battitore, uno per il loro muro.
-     opt.timing  = { A:[prima,dopo], S:[..], muro:[..] } in secondi
-     opt.shift   = { nomeFileDvw: secondi } correzione per partita
-     opt.joinHigh= sotto questo numero di palle alte V5 finisce nel montaggio di X5 (0 = mai)
-     opt.recEv   = «Muro»: come si muove il loro muro quando gli avversari ricevono così (di norma solo #);
-                   la clip è sul primo attacco dopo quella ricezione. Non sono i tocchi di muro dello scout.
-     Torna { jobs, skipped }: skipped = attacchi senza combinazione, che non entrano in nessun montaggio. */
-  function studio(matches, team, opt) {
-    const by = new Map(); let skipped = 0;
-    const put = (key, folder, order, clip) => { if (!by.has(key)) by.set(key, { name: key, folder, order, clips: [] }); by.get(key).clips.push(clip); };
+  // Primo attacco della squadra che ha il pallone dopo il tocco i (prima di un tocco avversario o di una nuova battuta)
+  function nextAttack(touches, i) {
+    const team = touches[i].team;
+    for (let k = i + 1; k < touches.length; k++) {
+      const x = touches[k];
+      if (x.team !== team || x.skill === 'S') return null;
+      if (x.skill === 'A') return x;
+    }
+    return null;
+  }
+
+  /* La clip di un tocco. Il secondo di alzata e ricezione dipende da come è stato sincronizzato lo scout (in alcuni file è
+     quello della battuta), quindi l'alzata e la ricezione avversaria si agganciano all'attacco che segue.
+     timing = { A:[prima,dopo], S:[..], muro:[..] }: A anche per alzata, difesa e free ball; S anche per la nostra ricezione;
+     muro per la ricezione avversaria (come si muove il muro della squadra scelta) e per i tocchi di muro. */
+  function clipOf(g, gi, i, side, opt) {
+    const x = g.touches[i], opp = x.team !== side;
+    let at = x, tm = opt.timing.A;
+    if (x.skill === 'S') tm = opt.timing.S;
+    else if (x.skill === 'B') tm = opt.timing.muro;
+    else if (x.skill === 'R' && !opp) tm = opt.timing.S;
+    else if (x.skill === 'R' || x.skill === 'E') { at = nextAttack(g.touches, i) || x; if (x.skill === 'R') tm = opt.timing.muro; }
+    const tr = (opt.trims && opt.trims[x.id]) || [0, 0], t = at.t + ((opt.shift && opt.shift[g.fileName]) || 0);
+    const start = Math.max(0, t - tm[0] - tr[0]), end = Math.max(start + 0.5, t + tm[1] + tr[1]);
+    return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, opp, edited: !!x.edited, linked: at !== x };
+  }
+
+  /* Ricerca libera: "*05A X5 V5", "*10 K1 K7", "aR#", "*S=", "*05A#+". Parti facoltative, nell'ordine:
+     squadra, numero, fondamentale, tipo, valutazioni, poi una o più combinazioni o chiamate. */
+  function parseQuery(q, known) {
+    const tok = (q || '').trim().split(/[\s,;]+/).filter(Boolean);
+    if (!tok.length) return null;
+    let head = tok[0]; const combos = [];
+    for (const w of tok.slice(1)) {
+      const u = w.toUpperCase();
+      if (/^[A-Z][A-Z0-9]$/.test(u) && (/^\w*\d$/.test(u) || !known || known.has(u) || /[SREABDF]/.test(head.slice(1)))) combos.push(u); else head += w;
+    }
+    const m = head.match(/^([*a])?(\d{1,2})?(.*)$/);
+    const rest = m[3].toUpperCase().match(/^([SREABDF](?![A-Z0-9]?$)|[SREABDF](?=[HMQTUNO]?[#+!\-/=]*$))?([HMQTUNO](?=[#+!\-/=]|$|[A-Z][A-Z0-9]$))?([#+!\-/=]*)([A-Z][A-Z0-9])?$/);
+    if (!rest) return { error: `Non capisco «${m[3]}»` };
+    if (rest[4]) combos.push(rest[4]);
+    return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos };
+  }
+  function search(matches, team, q, opt) {
+    const known = new Set(matches.flatMap(g => [...Object.keys(g.combos), ...Object.keys(g.calls || {})]));
+    const f = typeof q === 'string' ? parseQuery(q, known) : q;
+    if (!f || f.error) return { error: f ? f.error : '', clips: [] };
+    const clips = [];
     matches.forEach((g, gi) => {
       const side = sideOf(g, team); if (!side) return;
-      const shift = (opt.shift && opt.shift[g.fileName]) || 0;
-      for (const x of g.touches) {
-        if (x.team !== side || !opt.timing[x.skill]) continue;
-        const [b, a] = opt.timing[x.skill], t = x.t + shift;
-        const clip = { game: gi, t: x.t, start: Math.max(0, t - b), end: Math.max(0, t - b) + b + a, num: x.num, combo: x.combo, ev: x.ev, set: x.set };
-        if (x.skill === 'A') { if (x.combo) put(`A${pad(x.num)} - ${x.combo}`, 'Attaccanti', 0, clip); else skipped++; }
-        else if (x.skill === 'S') put(`B${pad(x.num)}`, 'Battute', 1, clip);
-      }
-      if (opt.timing.muro) g.touches.forEach((r, i) => {
-        if (r.team === side || r.skill !== 'R' || !opt.recEv.includes(r.ev)) return;
-        // primo attacco della squadra che riceve, prima di un tocco della squadra studiata o di una nuova battuta
-        for (const x of g.touches.slice(i + 1)) {
-          if (x.team === side || x.skill === 'S') return;
-          if (x.skill !== 'A') continue;
-          const [b, a] = opt.timing.muro, st = Math.max(0, x.t + shift - b);
-          put('Muro', '', 2, { game: gi, t: x.t, start: st, end: st + b + a, num: x.num, combo: x.combo, ev: x.ev, set: x.set }); return;
-        }
+      g.touches.forEach((x, i) => {
+        if ((x.team !== side) !== f.opp) return;
+        if (f.num && x.num !== f.num || f.skill && x.skill !== f.skill || f.type && x.type !== f.type) return;
+        if (f.evs && !f.evs.includes(x.ev) || f.combos.length && !f.combos.includes(x.combo)) return;
+        clips.push(clipOf(g, gi, i, side, opt));
       });
     });
+    return { clips };
+  }
+
+  /* Preset "studio avversario": un montaggio per attaccante e combinazione, uno per battitore, uno per il loro muro
+     (quando gli avversari ricevono con una valutazione di opt.recEv), più le ricerche salvate opt.saved = [{ name, q }].
+     opt.shift = { nomeFileDvw: secondi }, opt.trims = { id: [secondi in più prima, dopo] },
+     opt.removed = { "nome montaggio": { id: true } }: clip tolte, restano in elenco con off = true.
+     opt.joinHigh = sotto questo numero di palle alte V5 finisce nel montaggio di X5 (0 = mai). */
+  const NOCODE = 'Attacchi senza combinazione';
+  function studio(matches, team, opt) {
+    const by = new Map();
+    const put = (key, folder, order, clip) => { if (!by.has(key)) by.set(key, { name: key, folder, order, clips: [] }); by.get(key).clips.push(clip); };
+    for (const c of search(matches, team, '*A', opt).clips) c.combo ? put(`A${pad(c.num)} - ${c.combo}`, 'Attaccanti', 0, c) : put(NOCODE, '', 4, c);
+    for (const c of search(matches, team, '*S', opt).clips) put(`B${pad(c.num)}`, 'Battute', 1, c);
+    if (opt.recEv.length) for (const c of search(matches, team, 'aR' + opt.recEv.join(''), opt).clips) if (c.linked) put('Muro', '', 2, c);
     if (opt.joinHigh > 0) for (const [k, j] of [...by]) {
       const m = k.match(/^(A\d\d - )V(.)$/); if (!m || j.clips.length >= opt.joinHigh) continue;
       const fast = by.get(m[1] + 'X' + m[2]); if (!fast) continue;
       fast.clips.push(...j.clips); by.delete(k);
     }
+    for (const s of opt.saved || []) { const r = search(matches, team, s.q, opt); if (r.clips.length) by.set(s.name, { name: s.name, folder: '', order: 3, q: s.q, clips: r.clips }); }
     const jobs = [...by.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-    for (const j of jobs) j.clips.sort((a, b) => a.game - b.game || a.t - b.t);
-    return { jobs, skipped };
+    for (const j of jobs) {
+      j.clips.sort((a, b) => a.game - b.game || a.t - b.t);
+      const rm = (opt.removed && opt.removed[j.name]) || {};
+      for (const c of j.clips) c.off = !!rm[c.id];
+    }
+    return jobs;
   }
-  return { match, teams, sideOf, studio, videoName, norm };
+  return { match, applyEdits, teams, sideOf, parseQuery, search, studio, norm, EVS, NOCODE };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;
 
@@ -767,9 +846,13 @@ const CUT = (() => {
 
 (() => {
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const SK = [['A', 'Attacco', 3, 2], ['S', 'Battuta', 1, 5], ['muro', 'Muro', 3, 2]];
+  const SK = [['A', 'Attacco e alzata', 3, 2], ['S', 'Battuta', 1, 5], ['muro', 'Muro', 3, 2]];
   const EV = [['#', true], ['+', false], ['!', false]];
-  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set(), status: {}, busy: false, stop: false, src: new Map() };
+  const st = { dir: null, videos: [], games: [], jobs: [], off: new Set([MONT.NOCODE]), status: {}, busy: false, stop: false, src: new Map(), edits: {}, trims: {}, removed: {}, saved: [], view: null, cur: 0, urls: new Map() };
+  const SKN = { S: 'Battuta', R: 'Ricezione', E: 'Alzata', A: 'Attacco', B: 'Muro', D: 'Difesa', F: 'Free ball' };
+  const KEY = () => 'montaggi:' + st.dir.name;
+  const keep = () => { try { localStorage.setItem(KEY(), JSON.stringify({ edits: st.edits, trims: st.trims, removed: st.removed, saved: st.saved })); } catch { msg('Chrome non salva le correzioni: valgono finché la pagina resta aperta.', true); } };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY())) || {}; } catch { return {}; } };
   const msg = (t, bad) => { $('#msg').textContent = t; $('#msg').className = bad ? 'hint err' : 'hint'; };
 
   $('#tRows').innerHTML = SK.map(([k, l, b, a]) => `<tr><td>${l}</td><td><input type="number" id="b${k}" aria-label="${l}: secondi prima" min="0" max="30" step="0.5" value="${b}"></td><td><input type="number" id="a${k}" aria-label="${l}: secondi dopo" min="0.5" max="30" step="0.5" value="${a}"></td></tr>`).join('');
@@ -795,44 +878,146 @@ const CUT = (() => {
       const files = await walk(dir, 2, '', []);
       const games = [];
       for (const f of files.filter(f => /\.dvw$/i.test(f.name))) games.push(MONT.match(decode(await (await f.h.getFile()).arrayBuffer()), f.name));
-      Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), off: new Set(), status: {}, src: new Map() });
+      Object.assign(st, { dir, games, videos: files.filter(f => !/\.dvw$/i.test(f.name)), off: new Set([MONT.NOCODE]), status: {}, src: new Map(), view: null });
+      for (const u of st.urls.values()) URL.revokeObjectURL(u); st.urls.clear(); $('#vid').removeAttribute('src'); $('#rev').hidden = true;
+      const k = load(); st.edits = k.edits || {}; st.trims = k.trims || {}; st.removed = k.removed || {}; st.saved = k.saved || [];
       $('#where').textContent = dir.name;
-      if (!games.length) { for (const s of ['#games', '#opts', '#list']) $(s).hidden = true; msg('In questa cartella non ci sono file .dvw.', true); return; }
+      if (!games.length) { for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = true; msg('In questa cartella non ci sono file .dvw.', true); return; }
       for (const g of games) g.pick = st.videos.findIndex(v => MONT.norm(v.name) === MONT.norm(g.video));
       const miss = games.filter(g => g.pick < 0).length;
       msg(`${games.length} scout e ${st.videos.length} video trovati.` + (miss ? ` Per ${miss} scout non trovo il video con il nome salvato in DataVolley: sceglilo qui sotto.` : ''), miss > 0);
       $('#gRows').innerHTML = games.map((g, i) => `<tr><td>${esc(g.fileName)}</td><td><select data-pick="${i}" aria-label="Video di ${esc(g.fileName)}"><option value="-1">nessuno</option>${st.videos.map((v, j) => `<option value="${j}"${j === g.pick ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></td><td><input type="number" step="0.5" value="0" data-shift="${i}" aria-label="Sposta ${esc(g.fileName)}"></td></tr>`).join('');
       $('#team').innerHTML = MONT.teams(games).map(t => `<option value="${esc(t.name)}">${esc(t.name)}${games.length > 1 ? ` (${t.n} ${t.n === 1 ? 'partita' : 'partite'})` : ''}</option>`).join('');
-      for (const s of ['#games', '#opts', '#list']) $(s).hidden = false;
-      plan();
+      for (const s of ['#games', '#opts', '#find', '#list']) $(s).hidden = false;
+      $('#games').open = miss > 0; filters(); plan();
     } catch (e) { msg('Lettura non riuscita: ' + e.message, true); }
   };
 
-  function plan() {
+  const esito = Object.fromEntries([...MONT.EVS].map(e => [e, e]));
+  $('#eEv').innerHTML = Object.keys(esito).map(e => `<option>${e}</option>`).join('');
+  const team = () => $('#team').value;
+  function options() {
     const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
     const timing = {}; for (const [k, , b, a] of SK) timing[k] = [Math.max(0, num('#b' + k, b)), Math.max(0.5, num('#a' + k, a))];
     const shift = {}; document.querySelectorAll('[data-shift]').forEach(e => { shift[st.games[+e.dataset.shift].fileName] = parseFloat(e.value) || 0; });
-    const recEv = [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev);
-    const r = MONT.studio(st.games, $('#team').value, { timing, shift, recEv, joinHigh: num('#join', 0) });
-    for (const j of r.jobs) j.clips = j.clips.filter(c => st.games[c.game].pick >= 0);
-    st.jobs = r.jobs.filter(j => j.clips.length);
-    $('#skip').textContent = r.skipped ? `${r.skipped} attacchi senza combinazione nello scout: non entrano in nessun montaggio.` : '';
-    draw();
+    return { timing, shift, recEv: [...document.querySelectorAll('[data-ev]:checked')].map(e => e.dataset.ev), joinHigh: num('#join', 0), trims: st.trims, removed: st.removed, saved: st.saved };
+  }
+  const live = clips => clips.filter(c => !c.off);
+  function plan() {
+    const o = options(); st.eg = MONT.applyEdits(st.games, st.edits);
+    const has = j => { j.clips = j.clips.filter(c => st.games[c.game].pick >= 0); return j.clips.length; };
+    st.jobs = MONT.studio(st.eg, team(), o).filter(has);
+    if (st.view) {
+      const id = st.view.clips[st.cur]?.id; let v;
+      if (st.view.q !== undefined && !st.view.job) { v = { name: st.view.name, q: st.view.q, clips: MONT.search(st.eg, team(), st.view.q, o).clips }; has(v); const rm = st.removed[v.name] || {}; for (const c of v.clips) c.off = !!rm[c.id]; }
+      else { v = st.jobs.find(j => j.name === st.view.name); if (v) v = { ...v, job: true }; }
+      if (v && v.clips.length) { const i = v.clips.findIndex(c => c.id === id); st.view = v; st.cur = i >= 0 ? i : Math.min(st.cur, v.clips.length - 1); if (i < 0) cue(false); }
+      else { st.view = null; $('#vid').pause(); }
+    }
+    draw(); drawRev();
   }
   function draw() {
-    const on = st.jobs.filter(j => !st.off.has(j.name));
-    const sec = on.reduce((s, j) => s + j.clips.reduce((x, c) => x + c.end - c.start, 0), 0);
-    $('#lTitle').textContent = `Montaggi: ${on.length} scelti, ${on.reduce((s, j) => s + j.clips.length, 0)} clip, ${Math.round(sec / 60)} minuti di video`;
-    $('#jobs').innerHTML = st.jobs.map(j => { const s = st.status[j.name]; return `<label class="${s ? s.c : ''}"><input type="checkbox" data-job="${esc(j.name)}"${st.off.has(j.name) ? '' : ' checked'}${st.busy ? ' disabled' : ''}><span>${esc(j.name)}</span><small>${esc(s ? s.t : j.clips.length + ' clip')}</small></label>`; }).join('');
+    const on = st.jobs.filter(j => !st.off.has(j.name) && live(j.clips).length);
+    const all = on.flatMap(j => live(j.clips)), sec = all.reduce((x, c) => x + c.end - c.start, 0);
+    $('#lTitle').textContent = `Montaggi: ${on.length} scelti, ${all.length} clip, ${Math.round(sec / 60)} minuti di video`;
+    $('#jobs').innerHTML = st.jobs.map(j => { const s = st.status[j.name], n = live(j.clips).length, cut = j.clips.length - n;
+      return `<div class="${s ? s.c : ''}"><input type="checkbox" data-job="${esc(j.name)}" aria-label="Crea ${esc(j.name)}"${st.off.has(j.name) ? '' : ' checked'}${st.busy ? ' disabled' : ''}><button data-view="${esc(j.name)}" aria-pressed="${!!(st.view && st.view.job && st.view.name === j.name)}">${esc(j.name)}</button><small>${esc(s ? s.t : n + ' clip' + (cut ? `, ${cut} tolte` : ''))}</small>${j.q ? `<button class="x" data-del="${esc(j.name)}" aria-label="Elimina la ricerca ${esc(j.name)}">✕</button>` : ''}</div>`; }).join('');
     $('#one').disabled = $('#all').disabled = st.busy || !on.length; $('#stop').hidden = !st.busy; $('#open').disabled = st.busy;
-    document.querySelectorAll('#games input,#games select,#opts input,#opts select').forEach(e => { e.disabled = st.busy; });
+    document.querySelectorAll('#games input,#games select,#opts input,#find input,#find select,#find button,#edit input,#edit select,#edit button,[data-trim],#rm').forEach(e => { e.disabled = st.busy; });
   }
   document.addEventListener('change', e => {
     const d = e.target.dataset;
     if (d.job !== undefined) { e.target.checked ? st.off.delete(d.job) : st.off.add(d.job); draw(); return; }
     if (d.pick !== undefined) st.games[+d.pick].pick = +e.target.value;
-    if (e.target.closest('#games,#opts')) { st.status = {}; plan(); }
+    if (e.target.id === 'team') { st.view = null; $('#vid').pause(); filters(); }
+    if (e.target.id === 'team' || e.target.closest('#games,#opts')) { st.status = {}; plan(); }
   });
+
+  /* ricerca libera */
+  function filters() {
+    const nums = new Map(), combos = new Set();
+    for (const g of st.games) { const sd = MONT.sideOf(g, team()); if (!sd) continue; for (const p of g.players[sd]) nums.set(p.num, p.surname); for (const x of g.touches) if (x.team === sd && x.combo) combos.add(x.combo); }
+    $('#fNum').innerHTML = '<option value="">tutti i giocatori</option>' + [...nums].sort((a, b) => a[0] - b[0]).map(([n, l]) => `<option value="${n.padStart(2, '0')}">${n} ${esc(l)}</option>`).join('');
+    $('#fSk').innerHTML = '<option value="">tutti i fondamentali</option>' + Object.entries(SKN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+    $('#fCo').innerHTML = '<option value="">tutte le palle</option>' + [...combos].sort().map(c => `<option>${esc(c)}</option>`).join('');
+  }
+  for (const id of ['#fNum', '#fSk', '#fCo']) $(id).addEventListener('change', () => { $('#q').value = ('*' + $('#fNum').value + $('#fSk').value + ' ' + $('#fCo').value).trim(); find(); });
+  function find() {
+    const q = $('#q').value.trim(); if (!q) { $('#qMsg').textContent = 'Scrivi un codice o scegli dai menu.'; return null; }
+    const r = MONT.search(st.eg, team(), q, options()), n = r.clips.filter(c => st.games[c.game].pick >= 0).length;
+    $('#qMsg').textContent = r.error ? r.error + '.' : n ? `${n} clip.` : 'Nessuna clip con questo codice.';
+    return n ? q : null;
+  }
+  $('#q').addEventListener('input', () => { $('#q').value.trim() ? find() : ($('#qMsg').textContent = ''); });
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); });
+  $('#go').onclick = () => { const q = find(); if (q) show({ name: 'Ricerca ' + q, q, clips: [] }); };
+  $('#add').onclick = () => {
+    const q = find(); if (!q) return;
+    // nome di file valido su Mac e Windows
+    const base = q.replace(/^\*\s*/, '').replace(/^a(?=\s*[\dSREABDF])/, 'avv ').replace(/#/g, ' perf').replace(/\+/g, ' pos').replace(/!/g, ' escl').replace(/=/g, ' err').replace(/\//g, ' slash').replace(/[^\p{L}\p{N} _-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'Ricerca';
+    let name = base, i = 2; while (st.jobs.some(j => j.name.toLowerCase() === name.toLowerCase()) || st.saved.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${base} (${i++})`;
+    st.saved.push({ name, q });
+    const old = st.removed['Ricerca ' + q]; if (old) st.removed[name] = { ...old };
+    keep(); plan(); $('#qMsg').textContent = `Aggiunto ai montaggi come «${name}».`;
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.view !== undefined) show({ ...st.jobs.find(j => j.name === b.dataset.view), job: true });
+    else if (b.dataset.del !== undefined && !st.busy) { st.saved = st.saved.filter(x => x.name !== b.dataset.del); delete st.removed[b.dataset.del]; keep(); plan(); }
+  });
+
+  /* revisione */
+  const vid = $('#vid'); let loaded = -1, raf = 0;
+  const cur = () => st.view && st.view.clips[st.cur];
+  function show(v) { st.view = v; st.cur = 0; $('#rev').hidden = false; plan(); if (st.view) { cue(true); $('#rev').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  const label = c => { const p = st.games[c.game].players[(MONT.sideOf(st.games[c.game], team()) === '*') !== c.opp ? '*' : 'a'].find(x => x.num === c.num); return `${c.num} ${p ? p.surname : ''} ${SKN[c.skill]} ${c.combo}${c.ev}`.replace(/\s+/g, ' '); };
+  const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  function drawRev() {
+    $('#rev').hidden = !st.view; if (!st.view) return;
+    const v = st.view, c = cur();
+    $('#revT').textContent = `${v.name}: ${live(v.clips).length} clip` + (v.clips.some(x => x.off) ? `, ${v.clips.length - live(v.clips).length} tolte` : '');
+    const top = $('#clips').scrollTop;
+    $('#clips').innerHTML = v.clips.map((x, i) => `<div class="clip${i === st.cur ? ' cur' : ''}${x.off ? ' off' : ''}" data-i="${i}"><input type="checkbox" aria-label="Tieni la clip ${i + 1}"${x.off ? '' : ' checked'}${st.busy ? ' disabled' : ''}><span>${esc(label(x))}${x.edited ? ' ✎' : ''}</span><small>${st.games.length > 1 ? 'P' + (x.game + 1) + ' · ' : ''}set ${x.set} · ${clock(x.start)}</small></div>`).join('');
+    $('#clips').scrollTop = top; $('#clips').children[st.cur]?.scrollIntoView({ block: 'nearest' });
+    if (c) { $('#rm').textContent = c.off ? 'Rimetti' : 'Togli'; $('#eNum').value = c.num; $('#eCo').value = c.combo; $('#eEv').value = c.ev; $('#eUndo').disabled = st.busy || !c.edited; }
+  }
+  async function cue(play) {
+    const c = cur(); if (!c) return; const i = st.games[c.game].pick;
+    $('#vErr').hidden = true;
+    try {
+      if (loaded !== i || !vid.src) {
+        if (!st.urls.has(i)) st.urls.set(i, URL.createObjectURL(await st.videos[i].h.getFile()));
+        if (cur() !== c && cur()?.id !== c.id) return;
+        vid.src = st.urls.get(i); loaded = i;
+        await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('Chrome non riproduce questo video')); });
+      }
+      const n = cur(); if (!n || st.games[n.game].pick !== loaded) return;
+      vid.currentTime = n.start; if (play) await vid.play();
+    } catch (e) { if (e.name !== 'AbortError') { $('#vErr').textContent = 'Video non disponibile: ' + e.message; $('#vErr').hidden = false; } }
+  }
+  function go(i, play) { if (!st.view || i < 0 || i >= st.view.clips.length) return; st.cur = i; drawRev(); cue(play); }
+  const next = d => { let i = st.cur + d; while (st.view && st.view.clips[i] && st.view.clips[i].off) i += d; return i; };
+  const watch = () => { const c = cur(); if (c && !vid.paused && !vid.seeking && vid.currentTime >= c.end) { const n = next(1); if ($('#chain').checked && n < st.view.clips.length) go(n, true); else vid.pause(); } raf = vid.paused ? 0 : requestAnimationFrame(watch); };
+  vid.onplay = () => { $('#pp').textContent = 'Pausa'; if (!raf) raf = requestAnimationFrame(watch); };
+  vid.onpause = () => { $('#pp').textContent = 'Riproduci'; };
+  const toggle = () => { const c = cur(); if (!c) return; if (!vid.paused) vid.pause(); else if (loaded !== st.games[c.game].pick || vid.currentTime < c.start - 0.1 || vid.currentTime >= c.end - 0.05) cue(true); else vid.play(); };
+  function remove(i) { const c = st.view.clips[i], m = st.removed[st.view.name] ||= {}; if (st.busy) return; m[c.id] ? delete m[c.id] : m[c.id] = true; st.status = {}; keep(); plan(); }
+  $('#pp').onclick = toggle; $('#pv').onclick = () => go(st.cur - 1, true); $('#nx').onclick = () => go(st.cur + 1, true); $('#rm').onclick = () => remove(st.cur);
+  $('#clips').onclick = e => { const d = e.target.closest('.clip'); if (!d) return; e.target.tagName === 'INPUT' ? remove(+d.dataset.i) : go(+d.dataset.i, true); };
+  document.addEventListener('keydown', e => {
+    if (!st.view || e.metaKey || e.ctrlKey || e.altKey || (e.target.matches('input:not([type=checkbox]),select,textarea,summary'))) return;
+    if (e.key === ' ' && !e.target.matches('button,input')) { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); go(st.cur + 1, true); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); go(st.cur - 1, true); }
+    else if (e.key === 'x' || e.key === 'X') remove(st.cur);
+  });
+  document.querySelectorAll('[data-trim]').forEach(b => { b.onclick = () => { const c = cur(); if (!c) return; const k = b.dataset.trim, t = st.trims[c.id] || [0, 0], d = +k.slice(1); st.trims[c.id] = k[0] === 'b' ? [t[0] + d, t[1]] : [t[0], t[1] + d]; st.status = {}; keep(); plan(); cue(true); }; });
+  $('#eOk').onclick = () => {
+    const c = cur(); if (!c) return; const num = $('#eNum').value.trim(), co = $('#eCo').value.trim().toUpperCase();
+    if (!/^\d{1,2}$/.test(num) || (co && !/^[A-Z][A-Z0-9]$/.test(co))) { $('#vErr').textContent = 'Numero di una o due cifre, codice di due caratteri come X5 o K1.'; $('#vErr').hidden = false; return; }
+    st.edits[c.id] = { num: String(+num), combo: co, ev: $('#eEv').value }; st.status = {}; keep(); plan();
+  };
+  $('#eUndo').onclick = () => { const c = cur(); if (!c) return; delete st.edits[c.id]; st.status = {}; keep(); plan(); };
 
   const source = i => { const v = st.videos[i]; if (!st.src.has(i)) { const p = v.h.getFile().then(CUT.open); p.catch(() => st.src.delete(i)); st.src.set(i, p); } return st.src.get(i); };
   async function save(job, buffer) {
@@ -843,6 +1028,7 @@ const CUT = (() => {
   }
   async function run(jobs) {
     st.busy = true; st.stop = false; st.status = {}; $('#prog').hidden = false; $('#res').hidden = true; draw();
+    jobs = jobs.map(j => ({ ...j, clips: live(j.clips) })).filter(j => j.clips.length); vid.pause();
     const total = jobs.reduce((s, j) => s + j.clips.length, 0), t0 = performance.now();
     let clips = 0, secs = 0, bytes = 0, ok = 0; const errs = [], used = new Set(), queue = [...jobs];
     const tick = () => { const el = (performance.now() - t0) / 1000; $('#pBar').value = clips / total; $('#pTxt').textContent = `${clips} clip su ${total}` + (clips > 5 ? `, mancano circa ${Math.max(1, Math.ceil(el / clips * (total - clips) / 60))} min` : '') + '. Tieni aperta questa finestra.'; };
@@ -867,11 +1053,11 @@ const CUT = (() => {
     $('#rTxt').textContent = [`${ok} montaggi su ${jobs.length} creati in ${Math.floor(el / 60)} min ${Math.round(el % 60)} s${st.stop ? ' (fermato)' : ''}.`,
       `${(secs / 60).toFixed(1)} minuti di video, ${(bytes / 1e6).toFixed(0)} MB, ${(secs / el).toFixed(1)} volte la velocità reale.`,
       ok ? `Sono in «${st.dir.name}/Montaggi prova».` : '', ...info, ...errs.map(e => 'Errore: ' + e)].filter(Boolean).join('\n');
-    $('#res').hidden = false; $('#prog').hidden = true; st.busy = false; draw(); $('#res').scrollIntoView({ block: 'nearest' });
+    $('#res').hidden = false; $('#prog').hidden = true; st.busy = false; draw(); drawRev(); $('#res').scrollIntoView({ block: 'nearest' });
   }
-  const chosen = () => st.jobs.filter(j => !st.off.has(j.name));
+  const chosen = () => st.jobs.filter(j => !st.off.has(j.name) && live(j.clips).length);
   $('#all').onclick = () => run(chosen());
-  $('#one').onclick = () => run([chosen().reduce((a, b) => b.clips.length > a.clips.length && b.folder === 'Attaccanti' ? b : a)]);
+  $('#one').onclick = () => run([chosen().reduce((a, b) => live(b.clips).length > live(a.clips).length && b.folder === 'Attaccanti' ? b : a)]);
   $('#stop').onclick = () => { st.stop = true; $('#stop').hidden = true; $('#pTxt').textContent = 'Mi fermo appena finiti i montaggi in corso…'; };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#rTxt').textContent); $('#copy').textContent = 'Copiato'; setTimeout(() => { $('#copy').textContent = 'Copia il risultato'; }, 2000); } catch { getSelection().selectAllChildren($('#rTxt')); } };
 })();
