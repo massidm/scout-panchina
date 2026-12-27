@@ -17,17 +17,21 @@ const MONT = (() => {
     for (const l of (sec ? sec.split('\n[3')[0] : '').split('\n')) { const f = l.split(';'); if (f[0] && f[8]) sides[f[0].trim()] = f[8].trim(); }
     const touches = [], seen = {};
     let noTime = 0;
+    // punti: ogni riga "*p12:10" chiude uno scambio
+    const rallies = [{ score: '', win: '' }];
     p.rows.forEach((r, row) => {
+      const pt = r[0].match(/^([*a])p(\d+):(\d+)/);
+      if (pt) { Object.assign(rallies[rallies.length - 1], { score: `${+pt[2]}-${+pt[3]}`, win: pt[1] }); rallies.push({ score: '', win: '' }); return; }
       const c = DVW.code(r[0]);
       if (!c || c.num === null) return;
       const v = (r[12] || '').trim();
       if (!/^\d+$/.test(v)) { noTime++; return; }
       // id legato al codice originale e al secondo, non alla riga: resta valido se nel .dvw si aggiungono altre righe
       const base = `${fileName}|${v}|${r[0]}`; seen[base] = (seen[base] || 0) + 1;
-      touches.push({ id: seen[base] > 1 ? `${base}|${seen[base]}` : base, row, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
+      touches.push({ rally: rallies.length - 1, id: seen[base] > 1 ? `${base}|${seen[base]}` : base, row, raw: r[0], team: c.team, num: c.num, skill: c.skill, type: c.type, ev: c.ev,
         combo: c.combo.length === 2 ? c.combo : '', set: parseInt(r[8], 10) || 0, sp: { '*': (r[9] || '').trim(), a: (r[10] || '').trim() }, t: +v });
     });
-    return { fileName, teams: p.teams, players: p.players, combos: Object.fromEntries(Object.entries(p.combos).map(([k, v]) => [k, { ...v, side: sides[k] || '' }])), calls: p.calls, date: p.date, video: videoName(text), touches, noTime };
+    return { fileName, teams: p.teams, players: p.players, combos: Object.fromEntries(Object.entries(p.combos).map(([k, v]) => [k, { ...v, side: sides[k] || '' }])), calls: p.calls, date: p.date, video: videoName(text), touches, rallies, noTime };
   }
 
   /* Corregge un tocco nel .dvw. bin = il file come stringa binaria (un carattere per byte): cambiano solo i codici toccati e
@@ -127,15 +131,18 @@ const MONT = (() => {
     return { id: x.id, game: gi, t: x.t, start, end, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, side: x.team, opp, edited: !!(opt.orig && opt.orig[x.id]), linked: at !== x };
   }
 
-  // Il punto intero: dalla battuta all'ultimo tocco prima della battuta dopo, più 2 secondi
+  // Il punto intero: dalla battuta all'ultimo tocco dello scambio, più 2 secondi (se manca la battuta, da 3 secondi prima del primo tocco)
   function rally(g, clip, opt) {
-    const T = g.touches; let i = T.findIndex(t => t.id === clip.id); if (i < 0) return clip;
-    let a = i, b = i;
-    while (a > 0 && T[a].skill !== 'S') a--;
-    while (b + 1 < T.length && T[b + 1].skill !== 'S') b++;
+    const me = g.touches.find(t => t.id === clip.id); if (!me) return clip;
+    const T = g.touches.filter(t => t.rally === me.rally), a = 0, b = T.length - 1;
     const sh = (opt.shift && opt.shift[g.fileName]) || 0, tr = (opt.trims && opt.trims[clip.id]) || [0, 0];
-    const start = Math.max(0, T[a].t + sh - opt.timing.S[0] - tr[0]);
+    const start = Math.max(0, T[a].t + sh - (T[a].skill === 'S' ? opt.timing.S[0] : 3) - tr[0]);
     return { ...clip, start, end: Math.max(start + 0.5, clip.end, T[b].t + sh + 2 + tr[1]), whole: true };
+  }
+  // Reader: tutti i codici di una partita, nell'ordine dello scout; lead = secondi prima del codice
+  function reader(g, gi, opt, lead) {
+    const sh = (opt.shift && opt.shift[g.fileName]) || 0;
+    return g.touches.map(x => ({ id: x.id, game: gi, rally: x.rally, raw: x.raw, sp: x.sp, t: x.t, at: x.t + sh, start: Math.max(0, x.t + sh - lead), end: x.t + sh + 3, num: x.num, skill: x.skill, combo: x.combo, ev: x.ev, set: x.set, side: x.team, edited: !!(opt.orig && opt.orig[x.id]) }));
   }
   // Azioni segnate: marks = { id: { note, whole } }, da tutte le partite della cartella
   function marked(matches, team, opt) {
@@ -143,7 +150,10 @@ const MONT = (() => {
     matches.forEach((g, gi) => g.touches.forEach((x, i) => {
       const m = opt.marks && opt.marks[x.id]; if (!m) return;
       const c = clipOf(g, gi, i, sideOf(g, team) || x.team, opt);
-      out.push({ ...(m.whole ? rally(g, c, opt) : c), note: m.note || '' });
+      // lo stesso punto segnato da due tocchi entra una volta sola, con la nota se c'è
+      const twin = m.whole && out.find(o => o.whole && o.game === gi && o.rally === x.rally);
+      if (twin) { if (!twin.note) twin.note = m.note || ''; return; }
+      out.push({ ...(m.whole ? rally(g, c, opt) : c), rally: x.rally, note: m.note || '' });
     }));
     return out;
   }
@@ -167,16 +177,16 @@ const MONT = (() => {
     return { opp: m[1] === 'a', num: m[2] ? String(parseInt(m[2], 10)) : '', skill: rest[1] || '', type: rest[2] || '', evs: rest[3] || '', combos, digits };
   }
   /* Ricerca per campi, come la riga di caselle di DataVolley: una casella per ogni posizione del codice.
-     f = { box: [15 caratteri, '' = qualsiasi], sets: "13", rot: rotazione della squadra scelta, orot: degli avversari } <-> testo "=…" (si salva) */
-  const packFields = f => '=' + Array.from({ length: 15 }, (_, i) => f.box[i] || '.').join('') + `|${f.sets || ''}|${f.rot || ''}|${f.orot || ''}`;
+     f = { box: [20 caratteri (gli ultimi 5 sono i codici personalizzati), '' = qualsiasi], sets: "13", rot: rotazione della squadra scelta, orot: degli avversari } <-> testo "=…" (si salva) */
+  const packFields = f => '=' + Array.from({ length: 20 }, (_, i) => f.box[i] || '.').join('') + `|${f.sets || ''}|${f.rot || ''}|${f.orot || ''}`;
   function readFields(q) { const p = q.slice(1).split('|'); return { box: [...p[0]].map(c => (c === '.' ? '' : c)), sets: p[1] || '', rot: p[2] || '', orot: p[3] || '' }; }
   function fieldTest(f) {
     const n1 = f.box[1], n2 = f.box[2], num = n1 && n2 ? n1 + n2 : n1 || n2 ? '0' + (n1 || n2) : '';
     return (x, side) => {
-      const raw = x.raw.padEnd(15, '~');
+      const raw = x.raw.padEnd(20, '~');
       if (f.box[0] && (f.box[0] === '*') !== (x.team === side)) return false;
       if (num && raw.slice(1, 3) !== num) return false;
-      for (let i = 3; i < 15; i++) if (f.box[i] && raw[i] !== f.box[i]) return false;
+      for (let i = 3; i < 20; i++) if (f.box[i] && (i < 15 ? raw[i] : raw[i].toUpperCase()) !== f.box[i]) return false;
       if (f.sets && !f.sets.includes(String(x.set))) return false;
       return !(f.rot && x.sp[side] !== f.rot) && !(f.orot && x.sp[side === '*' ? 'a' : '*'] !== f.orot);
     };
@@ -233,6 +243,6 @@ const MONT = (() => {
     }
     return jobs;
   }
-  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, packFields, readFields, parseQuery, search, rally, studio, norm, NOCODE, MARKED };
+  return { match, rewrite, mergeChanges, teams, sameTeam, sideOf, packFields, readFields, parseQuery, search, rally, reader, studio, norm, NOCODE, MARKED };
 })();
 if (typeof module !== 'undefined') module.exports = MONT;

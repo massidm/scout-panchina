@@ -10,7 +10,7 @@ const CUT = (() => {
     const audio = await input.getPrimaryAudioTrack();
     const stats = await video.computePacketStats(250);
     const duration = await video.computeDuration();
-    return { file, input, video, audio: audio && audio.codec === 'aac' ? audio : null, duration,
+    return { file, input, video, audioCodec: audio ? audio.codec || 'sconosciuto' : '', audio: audio && audio.codec === 'aac' ? audio : null, duration,
       fps: stats.averagePacketRate, bitrate: stats.averageBitrate, codec: video.codec, w: video.displayWidth, h: video.displayHeight };
   }
 
@@ -25,18 +25,18 @@ const CUT = (() => {
     lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + i * lh));
   }
 
-  // clips: [{ src, start, end, note }] -> { buffer, seconds }. Tutti i montaggi escono con la misura del primo video.
+  // clips: [{ src, start, end, note }] -> { buffer, seconds }. Con video di misure diverse si usa la più larga: gli altri entrano interi, con le bande.
   async function montage(clips, onClip) {
     clips = clips.filter(c => c.start < c.src.duration - 0.1);
     if (!clips.length) throw new Error('nessuna clip dentro la durata del video');
-    const first = clips[0].src, W = first.w & ~1, H = first.h & ~1;
+    const first = clips.map(c => c.src).reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a)), W = first.w & ~1, H = first.h & ~1;
     const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
-    const vs = new M.VideoSampleSource({ codec: 'avc', keyFrameInterval: 2, sizeChangeBehavior: 'contain',
+    const vs = new M.VideoSampleSource({ codec: 'avc', keyFrameInterval: 2, sizeChangeBehavior: 'contain', transform: { width: W, height: H, fit: 'contain' },
       bitrate: Math.round(Math.min(8e6, Math.max(1.5e6, (Math.max(...clips.map(c => c.src.bitrate)) || 3e6) * 1.2))) });
     out.addVideoTrack(vs, { frameRate: Math.round(first.fps) || 25 });
     // l'audio resta solo se è uguale in tutte le partite del montaggio
     const srcs = [...new Set(clips.map(c => c.src))];
-    const a0 = first.audio;
+    const a0 = clips[0].src.audio;
     const withAudio = a0 && srcs.every(s => s.audio && s.audio.sampleRate === a0.sampleRate && s.audio.numberOfChannels === a0.numberOfChannels);
     const as = withAudio ? new M.EncodedAudioPacketSource('aac') : null;
     if (as) out.addAudioTrack(as);
